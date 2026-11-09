@@ -1,0 +1,2 @@
+1girl, solo, brown hair, twintails, white bikini, arms up, standing, cowboy shot, 1980s anime, retro style, simple white background --w 896 --h 1152 --s 30 --d 1
+1girl, solo, short black hair, white bikini, standing, full body, 1980s anime, retro style, simple white background --w 896 --h 1152 --s 30 --d 2

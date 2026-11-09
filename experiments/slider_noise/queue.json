@@ -1,0 +1,616 @@
+[
+ {
+  "name": "tg_ref",
+  "eval_only": true,
+  "files": [
+   "D:/AI/#shared/models/lora/moss/moss261109_thigh_gap2.safetensors"
+  ],
+  "note": "기준: 5차(뒤 블록 포함, 차이 배수 0.5, 3200스텝)",
+  "status": "done"
+ },
+ {
+  "name": "tg_C5",
+  "changes": {
+   "slider_skip_last_blocks": 8,
+   "slider_pair_scale": 1.0,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_dir": "D:/AI/training/source/thigh_gap/slider/pair_c",
+   "slider_pair_repeats": 16
+  },
+  "note": "비슷한 앞모습 5쌍, 400스텝",
+  "status": "done"
+ },
+ {
+  "name": "tg_A",
+  "changes": {
+   "slider_skip_last_blocks": 8,
+   "slider_pair_scale": 1.0,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15
+  },
+  "note": "16쌍, 1200스텝",
+  "status": "done"
+ },
+ {
+  "name": "tg_E_s2",
+  "changes": {
+   "slider_skip_last_blocks": 8,
+   "slider_pair_scale": 2.0,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15
+  },
+  "note": "A + 차이 배수 2",
+  "status": "failed",
+  "skip_reason": "A·C5 에서 '하체를 하얗게 지우기'가 확인돼 같은 방향의 실험은 취소(2026-11-09)"
+ },
+ {
+  "name": "tg_B_hi08",
+  "changes": {
+   "slider_skip_last_blocks": 8,
+   "slider_pair_scale": 1.0,
+   "slider_sigma_min": 0.8,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15
+  },
+  "note": "A + σ 0.8~1",
+  "status": "skip",
+  "skip_reason": "A·C5 에서 '하체를 하얗게 지우기'가 확인돼 같은 방향의 실험은 취소(2026-11-09)"
+ },
+ {
+  "name": "tg_D_skip16",
+  "changes": {
+   "slider_skip_last_blocks": 16,
+   "slider_pair_scale": 1.0,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15
+  },
+  "note": "A + 블록 0~25만",
+  "status": "skip",
+  "skip_reason": "A·C5 에서 '하체를 하얗게 지우기'가 확인돼 같은 방향의 실험은 취소(2026-11-09)"
+ },
+ {
+  "name": "tg_F_C5r4",
+  "changes": {
+   "slider_skip_last_blocks": 8,
+   "slider_pair_scale": 1.0,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_dir": "D:/AI/training/source/thigh_gap/slider/pair_c",
+   "slider_pair_repeats": 16,
+   "network_dim": 4,
+   "network_alpha": 1
+  },
+  "note": "C5 + rank 4/alpha 1(참고 SDXL 슬라이더처럼)",
+  "status": "skip",
+  "skip_reason": "A·C5 에서 '하체를 하얗게 지우기'가 확인돼 같은 방향의 실험은 취소(2026-11-09)"
+ },
+ {
+  "name": "tg_G_adamw",
+  "changes": {
+   "slider_skip_last_blocks": 8,
+   "slider_pair_scale": 1.0,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15,
+   "optimizer_type": "AdamW",
+   "learning_rate": 0.0001,
+   "optimizer_args": [
+    "weight_decay=0.01",
+    "betas=(0.9,0.99)"
+   ]
+  },
+  "note": "A + AdamW 1e-4",
+  "status": "skip",
+  "skip_reason": "A·C5 에서 '하체를 하얗게 지우기'가 확인돼 같은 방향의 실험은 취소(2026-11-09)"
+ },
+ {
+  "name": "tg2_s05c",
+  "changes": {
+   "slider_skip_last_blocks": 8,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15,
+   "slider_pair_scale": 0.5,
+   "slider_pair_center": true
+  },
+  "eval_epochs": [
+   1,
+   2,
+   3,
+   5
+  ],
+  "note": "차이 배수 0.5 + 차이 중심 맞추기",
+  "status": "done"
+ },
+ {
+  "name": "tg2_s05",
+  "changes": {
+   "slider_skip_last_blocks": 8,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15,
+   "slider_pair_scale": 0.5
+  },
+  "eval_epochs": [
+   1,
+   2,
+   3,
+   5
+  ],
+  "note": "차이 배수 0.5 (중심 맞추기 없음, 비교용)",
+  "status": "failed",
+  "skip_reason": "중심 맞추기도 하얗게 바래기를 못 막음 → cross 방식으로 전환(2026-11-09)"
+ },
+ {
+  "name": "tg2_s05c_mid",
+  "changes": {
+   "slider_skip_last_blocks": 8,
+   "slider_sigma_min": 0.3,
+   "slider_sigma_max": 0.7,
+   "slider_pair_repeats": 15,
+   "slider_pair_scale": 0.5,
+   "slider_pair_center": true
+  },
+  "eval_epochs": [
+   1,
+   2,
+   3,
+   5
+  ],
+  "note": "0.5 + 중심 + σ 0.3~0.7",
+  "status": "skip",
+  "skip_reason": "중심 맞추기도 하얗게 바래기를 못 막음 → cross 방식으로 전환(2026-11-09)"
+ },
+ {
+  "name": "tg2_s1c",
+  "changes": {
+   "slider_skip_last_blocks": 8,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15,
+   "slider_pair_scale": 1.0,
+   "slider_pair_center": true
+  },
+  "eval_epochs": [
+   1,
+   2,
+   3,
+   5
+  ],
+  "note": "차이 배수 1.0 + 중심 (A 와 비교)",
+  "status": "skip",
+  "skip_reason": "중심 맞추기도 하얗게 바래기를 못 막음 → cross 방식으로 전환(2026-11-09)"
+ },
+ {
+  "name": "tg2_s05_mid",
+  "changes": {
+   "slider_skip_last_blocks": 8,
+   "slider_sigma_min": 0.3,
+   "slider_sigma_max": 0.7,
+   "slider_pair_repeats": 15,
+   "slider_pair_scale": 0.5
+  },
+  "eval_epochs": [
+   1,
+   2,
+   3,
+   5
+  ],
+  "note": "0.5 + σ 0.3~0.7 (중심 없음)",
+  "status": "skip",
+  "skip_reason": "중심 맞추기도 하얗게 바래기를 못 막음 → cross 방식으로 전환(2026-11-09)"
+ },
+ {
+  "name": "tg3_x05",
+  "changes": {
+   "slider_pair_loss": "cross",
+   "slider_skip_last_blocks": 8,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15,
+   "slider_pair_scale": 0.5
+  },
+  "eval_epochs": [
+   1,
+   2,
+   3,
+   5
+  ],
+  "note": "cross, 배수 0.5",
+  "status": "done"
+ },
+ {
+  "name": "tg3_x1",
+  "changes": {
+   "slider_pair_loss": "cross",
+   "slider_skip_last_blocks": 8,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15,
+   "slider_pair_scale": 1.0
+  },
+  "eval_epochs": [
+   1,
+   2,
+   3,
+   5
+  ],
+  "note": "cross, 배수 1.0",
+  "status": "failed",
+  "skip_reason": "cross 0.5 가 2에포크부터 흐림으로 무너짐 → 초반 세밀 평가로 전환(2026-11-09)"
+ },
+ {
+  "name": "tg3_x05_s0",
+  "changes": {
+   "slider_pair_loss": "cross",
+   "slider_skip_last_blocks": 8,
+   "slider_sigma_min": 0.0,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15,
+   "slider_pair_scale": 0.5
+  },
+  "eval_epochs": [
+   1,
+   2,
+   3,
+   5
+  ],
+  "note": "cross 0.5, σ 0~1",
+  "status": "skip",
+  "skip_reason": "cross 0.5 가 2에포크부터 흐림으로 무너짐 → 초반 세밀 평가로 전환(2026-11-09)"
+ },
+ {
+  "name": "tg3_x05_k0",
+  "changes": {
+   "slider_pair_loss": "cross",
+   "slider_skip_last_blocks": 0,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15,
+   "slider_pair_scale": 0.5
+  },
+  "eval_epochs": [
+   1,
+   2,
+   3,
+   5
+  ],
+  "note": "cross 0.5, 뒤 블록 포함",
+  "status": "skip",
+  "skip_reason": "cross 0.5 가 2에포크부터 흐림으로 무너짐 → 초반 세밀 평가로 전환(2026-11-09)"
+ },
+ {
+  "name": "tg4_x05",
+  "changes": {
+   "slider_skip_last_blocks": 8,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15,
+   "save_every_n_steps": 60,
+   "save_every_n_epochs": 100,
+   "max_train_epochs": 2,
+   "slider_pair_loss": "cross",
+   "slider_pair_scale": 0.5
+  },
+  "eval_steps": [
+   60,
+   120,
+   180,
+   240,
+   360,
+   480
+  ],
+  "total_steps": 480,
+  "note": "cross 0.5, 480스텝, 60스텝마다",
+  "status": "done"
+ },
+ {
+  "name": "tg4_x1r4",
+  "changes": {
+   "slider_skip_last_blocks": 8,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15,
+   "save_every_n_steps": 60,
+   "save_every_n_epochs": 100,
+   "max_train_epochs": 2,
+   "slider_pair_loss": "cross",
+   "slider_pair_scale": 1.0,
+   "network_dim": 4,
+   "network_alpha": 4
+  },
+  "eval_steps": [
+   60,
+   120,
+   180,
+   240,
+   360,
+   480
+  ],
+  "total_steps": 480,
+  "note": "cross 1.0, rank 4/4 (용량 제한)",
+  "status": "done"
+ },
+ {
+  "name": "gen_inpaint_v1",
+  "cmd": [
+   "O:/Ai/training/tool/sd-scripts-moss/venv/Scripts/python.exe",
+   "-u",
+   "my_moss/experiments/slider_noise/gen_pairs_inpaint.py",
+   "--out",
+   "D:/AI/training/source/thigh_gap/slider/pair_gen1",
+   "--n",
+   "24",
+   "--start",
+   "0.75"
+  ],
+  "note": "원본 모델 인페인팅으로 깨끗한 쌍 24개 만들기",
+  "status": "failed"
+ },
+ {
+  "name": "gen_inpaint_v2",
+  "cmd": [
+   "O:/Ai/training/tool/sd-scripts-moss/venv/Scripts/python.exe",
+   "-u",
+   "my_moss/experiments/slider_noise/gen_pairs_inpaint.py",
+   "--out",
+   "D:/AI/training/source/thigh_gap/slider/pair_gen2",
+   "--n",
+   "24",
+   "--start",
+   "0.92",
+   "--top",
+   "0.45"
+  ],
+  "note": "인페인팅 σ 0.92 부터(구도 변화 허용), 마스크 45% 아래",
+  "status": "failed"
+ },
+ {
+  "name": "tg4_x05_hiw",
+  "eval_only": true,
+  "weights": "3,4,6",
+  "files": [
+   "O:/Ai/training/tool/sd-scripts-moss/my_moss/output/exp/tg4_x05-step00000060.safetensors",
+   "O:/Ai/training/tool/sd-scripts-moss/my_moss/output/exp/tg4_x05-step00000120.safetensors"
+  ],
+  "note": "짧게 학습한 cross 를 높은 배율로",
+  "status": "done"
+ },
+ {
+  "name": "gen_inpaint_v3",
+  "cmd": [
+   "O:/Ai/training/tool/sd-scripts-moss/venv/Scripts/python.exe",
+   "-u",
+   "my_moss/experiments/slider_noise/gen_pairs_inpaint.py",
+   "--out",
+   "D:/AI/training/source/thigh_gap/slider/pair_gen3",
+   "--n",
+   "32",
+   "--start",
+   "1.0",
+   "--top",
+   "0.45",
+   "--cfg2",
+   "5",
+   "--seed",
+   "300"
+  ],
+  "note": "깨끗한 쌍 32개: 같은 그림의 45% 아래를 σ 1.0 부터 'legs apart, thigh gap' CFG 5 로 다시 그림",
+  "status": "done"
+ },
+ {
+  "name": "tg5_d05",
+  "changes": {
+   "slider_pair_dir": "D:/AI/training/source/thigh_gap/slider/pair_gen3",
+   "slider_pair_mask": "file",
+   "slider_pair_mask_keep": "neg",
+   "slider_skip_last_blocks": 8,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 8,
+   "max_train_epochs": 2,
+   "save_every_n_steps": 64,
+   "save_every_n_epochs": 100,
+   "slider_pair_loss": "diff",
+   "slider_pair_scale": 0.5
+  },
+  "eval_steps": [
+   64,
+   128,
+   192,
+   256,
+   384,
+   512
+  ],
+  "total_steps": 512,
+  "note": "새 쌍 32개, diff 0.5",
+  "status": "done"
+ },
+ {
+  "name": "tg5_x05",
+  "changes": {
+   "slider_pair_dir": "D:/AI/training/source/thigh_gap/slider/pair_gen3",
+   "slider_pair_mask": "file",
+   "slider_pair_mask_keep": "neg",
+   "slider_skip_last_blocks": 8,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 8,
+   "max_train_epochs": 2,
+   "save_every_n_steps": 64,
+   "save_every_n_epochs": 100,
+   "slider_pair_loss": "cross",
+   "slider_pair_scale": 0.5
+  },
+  "eval_steps": [
+   64,
+   128,
+   192,
+   256,
+   384,
+   512
+  ],
+  "total_steps": 512,
+  "note": "새 쌍 32개, cross 0.5",
+  "status": "done"
+ },
+ {
+  "name": "tg4_x05lr",
+  "changes": {
+   "slider_skip_last_blocks": 8,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15,
+   "save_every_n_steps": 120,
+   "save_every_n_epochs": 100,
+   "max_train_epochs": 4,
+   "slider_pair_loss": "cross",
+   "slider_pair_scale": 0.5,
+   "learning_rate": 5e-05
+  },
+  "eval_steps": [
+   120,
+   240,
+   480,
+   720,
+   960
+  ],
+  "total_steps": 960,
+  "note": "cross 0.5, 학습률 5e-5, 960스텝",
+  "status": "skip",
+  "skip_reason": "원래 16쌍은 '옅게' 방향만 배움 → 생성 쌍으로 전환"
+ },
+ {
+  "name": "tg4_d05k0",
+  "changes": {
+   "slider_skip_last_blocks": 0,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 15,
+   "save_every_n_steps": 120,
+   "save_every_n_epochs": 100,
+   "max_train_epochs": 2,
+   "slider_pair_loss": "diff",
+   "slider_pair_scale": 0.5
+  },
+  "eval_steps": [
+   120,
+   240,
+   360,
+   480
+  ],
+  "total_steps": 480,
+  "note": "diff 0.5 뒤 블록 포함(5차와 같은 방식) 초반",
+  "status": "skip",
+  "skip_reason": "원래 16쌍은 '옅게' 방향만 배움 → 생성 쌍으로 전환"
+ },
+ {
+  "name": "tg6_d05_hi09",
+  "changes": {
+   "slider_pair_mask": "file",
+   "slider_pair_mask_keep": "neg",
+   "slider_skip_last_blocks": 8,
+   "slider_pair_loss": "diff",
+   "slider_pair_scale": 0.5,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 0.9,
+   "max_train_epochs": 2,
+   "save_every_n_steps": 64,
+   "save_every_n_epochs": 100,
+   "slider_pair_dir": "D:/AI/training/source/thigh_gap/slider/pair_gen3",
+   "slider_pair_repeats": 8
+  },
+  "eval_steps": [
+   128,
+   192,
+   256,
+   384
+  ],
+  "total_steps": 512,
+  "note": "gen3, diff 0.5, σ 0.6~0.9 (인물이 정해지는 맨 앞 단계 제외)",
+  "status": "done"
+ },
+ {
+  "name": "gen_inpaint_v4",
+  "cmd": [
+   "O:/Ai/training/tool/sd-scripts-moss/venv/Scripts/python.exe",
+   "-u",
+   "my_moss/experiments/slider_noise/gen_pairs_inpaint.py",
+   "--out",
+   "D:/AI/training/source/thigh_gap/slider/pair_gen4",
+   "--n",
+   "48",
+   "--start",
+   "1.0",
+   "--top",
+   "0.45",
+   "--cfg2",
+   "5",
+   "--seed",
+   "500",
+   "--legs",
+   "parallel"
+  ],
+  "note": "깨끗한 쌍 48개, 평행한 다리 간격 프롬프트",
+  "status": "done"
+ },
+ {
+  "name": "tg7_d05",
+  "changes": {
+   "slider_pair_dir": "D:/AI/training/source/thigh_gap/slider/pair_gen4",
+   "slider_pair_mask": "file",
+   "slider_pair_mask_keep": "neg",
+   "slider_skip_last_blocks": 8,
+   "slider_pair_loss": "diff",
+   "slider_pair_scale": 0.5,
+   "slider_sigma_min": 0.6,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 6,
+   "max_train_epochs": 2,
+   "save_every_n_steps": 64,
+   "save_every_n_epochs": 100
+  },
+  "eval_steps": [
+   128,
+   192,
+   256,
+   320,
+   384
+  ],
+  "total_steps": 576,
+  "note": "gen4(평행 다리) 48쌍, diff 0.5, σ 0.6~1",
+  "status": "done"
+ },
+ {
+  "name": "tg7_d05_s75",
+  "changes": {
+   "slider_pair_dir": "D:/AI/training/source/thigh_gap/slider/pair_gen4",
+   "slider_pair_mask": "file",
+   "slider_pair_mask_keep": "neg",
+   "slider_skip_last_blocks": 8,
+   "slider_pair_loss": "diff",
+   "slider_pair_scale": 0.5,
+   "slider_sigma_min": 0.75,
+   "slider_sigma_max": 1.0,
+   "slider_pair_repeats": 6,
+   "max_train_epochs": 2,
+   "save_every_n_steps": 64,
+   "save_every_n_epochs": 100
+  },
+  "eval_steps": [
+   128,
+   192,
+   256,
+   320,
+   384
+  ],
+  "total_steps": 576,
+  "note": "gen4, diff 0.5, σ 0.75~1",
+  "status": "skip",
+  "skip_reason": "사용자 요청으로 중단(2026-11-09)"
+ }
+]

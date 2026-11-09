@@ -1,0 +1,8 @@
+s_kotaro, watase_mayumi, 1girl, solo, medium hair, ponytail, school uniform, serafuku, portrait, looking at viewer, smile, monochrome, greyscale, white background --w 1024 --h 1024 --s 30 --d 1001
+s_kotaro, watase_mayumi, 1girl, solo, medium hair, ponytail, school uniform, serafuku, portrait, looking at viewer, smile, monochrome, greyscale, white background --w 1024 --h 1024 --s 30 --d 1002
+s_kotaro, watase_mayumi, 1girl, solo, medium hair, upper body, dougi, uwagi, angry, clenched teeth, sweatdrop, monochrome, greyscale, screentones, comic --w 1024 --h 1024 --s 30 --d 1003
+s_kotaro, watase_mayumi, 1girl, solo, medium hair, upper body, dougi, uwagi, angry, clenched teeth, sweatdrop, monochrome, greyscale, screentones, comic --w 1024 --h 1024 --s 30 --d 1004
+s_kotaro, mihune_kumi, 1girl, solo, short hair, one side up, asymmetrical bangs, school uniform, serafuku, portrait, looking at viewer, smile, monochrome, greyscale, white background --w 1024 --h 1024 --s 30 --d 1005
+s_kotaro, mihune_kumi, 1girl, solo, short hair, one side up, asymmetrical bangs, school uniform, serafuku, portrait, looking at viewer, smile, monochrome, greyscale, white background --w 1024 --h 1024 --s 30 --d 1006
+s_kotaro, mihune_kumi, 1girl, solo, short hair, one side up, asymmetrical bangs, dougi, upper body, open mouth, surprised, sweatdrop, monochrome, greyscale, halftone, comic --w 1024 --h 1024 --s 30 --d 1007
+s_kotaro, mihune_kumi, 1girl, solo, short hair, one side up, asymmetrical bangs, dougi, upper body, open mouth, surprised, sweatdrop, monochrome, greyscale, halftone, comic --w 1024 --h 1024 --s 30 --d 1008

@@ -1,0 +1,310 @@
+<div id="out-sample-designs" class="viz-carousel" aria-label="출력·샘플 UI 시안" data-previous-label="이전" data-next-label="다음">
+  <section class="osd-screen" data-variant="집중 작업대" aria-label="집중 작업대 디자인">
+  <style>
+    #out-sample-designs {
+      --os-bg: light-dark(#f2f1ee, #121211);
+      --os-panel: light-dark(#ffffff, #1a1a19);
+      --os-panel-2: light-dark(#f8f7f4, #222220);
+      --os-panel-3: light-dark(#ecebe7, #2c2c29);
+      --os-border: light-dark(#d8d6d0, #34342f);
+      --os-text: light-dark(#24231f, #f0efec);
+      --os-sub: light-dark(#605f59, #c3c2b7);
+      --os-muted: light-dark(#79786f, #99988f);
+      --os-blue: light-dark(#2877d6, #3987e5);
+      --os-green: light-dark(#277a47, #74c58e);
+      color-scheme: light dark;
+      color: var(--os-text);
+      font: 13px/1.45 "Malgun Gothic", "Segoe UI", system-ui, sans-serif;
+    }
+    #out-sample-designs * { box-sizing: border-box; }
+    #out-sample-designs .osd-screen { min-height: 960px; background: var(--os-bg); color: var(--os-text); }
+    #out-sample-designs [hidden] { display: none !important; }
+    #out-sample-designs button, #out-sample-designs input, #out-sample-designs select, #out-sample-designs textarea { font: inherit; color: inherit; }
+    #out-sample-designs button { cursor: pointer; }
+    #out-sample-designs .osd-top { display: flex; align-items: center; gap: 18px; min-height: 48px; padding: 0 16px; background: var(--os-panel); border-bottom: 1px solid var(--os-border); }
+    #out-sample-designs .osd-brand { font-weight: 700; white-space: nowrap; }
+    #out-sample-designs .osd-nav { display: flex; align-items: stretch; min-width: 0; gap: 2px; overflow-x: auto; }
+    #out-sample-designs .osd-nav span { display: flex; align-items: center; gap: 5px; padding: 13px 9px 11px; color: var(--os-muted); white-space: nowrap; }
+    #out-sample-designs .osd-nav .is-active { color: var(--os-text); border-bottom: 2px solid var(--os-blue); }
+    #out-sample-designs .osd-nav small { color: var(--os-muted); font-size: 10px; }
+    #out-sample-designs .osd-wrap { max-width: 1440px; margin: 0 auto; padding: 14px 16px 42px; }
+    #out-sample-designs .osd-heading { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+    #out-sample-designs .osd-heading h2 { margin: 0; font-size: 18px; font-weight: 700; }
+    #out-sample-designs .osd-heading .osd-filename { margin-left: auto; color: var(--os-muted); font-size: 12px; }
+    #out-sample-designs .osd-section { background: var(--os-panel); border: 1px solid var(--os-border); border-radius: 8px; }
+    #out-sample-designs .osd-section-head { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px; border-bottom: 1px solid var(--os-border); font-weight: 700; }
+    #out-sample-designs .osd-section-head small { margin-left: auto; color: var(--os-muted); font-weight: 400; }
+    #out-sample-designs .osd-body { padding: 12px; }
+    #out-sample-designs .osd-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    #out-sample-designs .osd-field > span { color: var(--os-sub); font-size: 11px; }
+    #out-sample-designs input, #out-sample-designs select, #out-sample-designs textarea { width: 100%; min-width: 0; padding: 7px 9px; background: var(--os-panel-2); border: 1px solid var(--os-border); border-radius: 5px; }
+    #out-sample-designs textarea { min-height: 78px; resize: vertical; }
+    #out-sample-designs .osd-inline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    #out-sample-designs .osd-btn { min-height: 32px; padding: 5px 10px; background: var(--os-panel-2); border: 1px solid var(--os-border); border-radius: 5px; white-space: nowrap; }
+    #out-sample-designs .osd-btn.primary { background: var(--os-blue); border-color: var(--os-blue); color: var(--os-panel); font-weight: 600; }
+    #out-sample-designs .osd-btn.selected { color: var(--os-blue); border-color: var(--os-blue); background: color-mix(in srgb, var(--os-blue) 12%, var(--os-panel)); }
+    #out-sample-designs .osd-muted { color: var(--os-muted); }
+    #out-sample-designs .osd-tag { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 4px; background: var(--os-panel-3); color: var(--os-sub); font-size: 11px; white-space: nowrap; }
+    #out-sample-designs .osd-ok { color: var(--os-green); }
+    #out-sample-designs .osd-save-grid { display: grid; gap: 8px; align-items: end; }
+    #out-sample-designs .osd-prompts { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    #out-sample-designs .osd-prompt { padding: 10px; background: var(--os-panel-2); border: 1px solid var(--os-border); border-radius: 7px; min-width: 0; }
+    #out-sample-designs .osd-prompt.is-active { border-color: var(--os-blue); box-shadow: inset 0 0 0 1px var(--os-blue); }
+    #out-sample-designs .osd-prompt-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    #out-sample-designs .osd-prompt-head strong { font-size: 13px; }
+    #out-sample-designs .osd-prompt-head .osd-prompt-actions { display: flex; gap: 5px; margin-left: auto; }
+    #out-sample-designs .osd-prompt-actions button { min-height: 28px; padding: 3px 8px; background: transparent; border: 1px solid var(--os-border); border-radius: 5px; color: var(--os-sub); font-size: 11px; }
+    #out-sample-designs .osd-prompt-grid { display: grid; grid-template-columns: repeat(6, minmax(62px, 1fr)); gap: 7px; margin-top: 8px; }
+    #out-sample-designs .osd-prompt-grid .osd-field input { padding: 5px 7px; font-variant-numeric: tabular-nums; }
+    #out-sample-designs .osd-gallery-tools { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+    #out-sample-designs .osd-gallery-tools select { width: 42%; }
+    #out-sample-designs .osd-gallery-tools input { flex: 1; }
+    #out-sample-designs .osd-gallery { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+    #out-sample-designs .osd-thumb { display: block; min-width: 0; aspect-ratio: 1; padding: 3px; overflow: hidden; background: var(--os-panel-2); border: 1px solid var(--os-border); border-radius: 5px; }
+    #out-sample-designs .osd-thumb.is-selected { border: 2px solid var(--os-blue); padding: 2px; }
+    #out-sample-designs .osd-thumb svg { display: block; width: 100%; height: 100%; background: #f8f8f5; }
+    #out-sample-designs .osd-caption { overflow: hidden; margin-top: 7px; color: var(--os-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    #out-sample-designs .osd-choice-list { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; }
+    #out-sample-designs .osd-choice-list .osd-btn { min-width: 92px; text-align: left; }
+    #out-sample-designs .osd-note { color: var(--os-muted); font-size: 11px; }
+    #out-sample-designs .osd-stage { display: grid; gap: 12px; align-items: start; }
+    #out-sample-designs .osd-selected-image { display: grid; place-items: center; min-height: 240px; padding: 12px; background: var(--os-panel-2); border-radius: 6px; }
+    #out-sample-designs .osd-selected-image svg { max-width: 100%; max-height: 280px; }
+    #out-sample-designs .osd-step { display: flex; align-items: center; gap: 9px; padding: 9px 0; border-bottom: 1px solid var(--os-border); }
+    #out-sample-designs .osd-step:last-child { border-bottom: 0; }
+    #out-sample-designs .osd-step-num { display: grid; place-items: center; width: 23px; height: 23px; flex: none; border-radius: 50%; background: var(--os-panel-3); color: var(--os-sub); font-size: 11px; }
+    #out-sample-designs .osd-step.done .osd-step-num { background: color-mix(in srgb, var(--os-green) 18%, var(--os-panel)); color: var(--os-green); }
+    #out-sample-designs .osd-step-meta { margin-left: auto; color: var(--os-muted); font-size: 11px; }
+    #out-sample-designs .osd-labeled { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 9px 0 5px; color: var(--os-sub); font-size: 11px; }
+    #out-sample-designs .osd-sizebar { display: flex; flex-wrap: wrap; gap: 5px; margin: 7px 0; }
+    #out-sample-designs .osd-sizebar button { min-height: 27px; padding: 3px 8px; background: transparent; border: 1px solid var(--os-border); border-radius: 5px; font-size: 11px; }
+    #out-sample-designs .osd-footer { display: flex; justify-content: flex-end; gap: 7px; padding-top: 10px; }
+    #out-sample-designs .osd-saved { display: flex; align-items: center; gap: 6px; color: var(--os-green); font-size: 11px; }
+    @media (min-width: 780px) {
+      #out-sample-designs .osd-save-grid { grid-template-columns: minmax(180px, 2fr) minmax(150px, 1.4fr) 120px 105px 105px; }
+      #out-sample-designs .osd-split { grid-template-columns: minmax(0, 1.45fr) minmax(300px, .9fr); }
+      #out-sample-designs .osd-workflow { grid-template-columns: minmax(190px, .55fr) minmax(0, 1.5fr); }
+      #out-sample-designs .osd-flow-gallery { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+      #out-sample-designs .osd-focus { grid-template-columns: minmax(0, 1.3fr) minmax(310px, .72fr); }
+      #out-sample-designs .osd-image-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      #out-sample-designs .osd-three-col { grid-template-columns: minmax(205px, .62fr) minmax(0, 1.35fr) minmax(290px, .95fr); }
+    }
+    @media (max-width: 779px) {
+      #out-sample-designs .osd-screen { min-height: 1480px; }
+      #out-sample-designs .osd-wrap { padding: 10px 9px 40px; }
+      #out-sample-designs .osd-top { gap: 9px; padding: 0 9px; }
+      #out-sample-designs .osd-nav span { padding: 12px 7px 10px; }
+      #out-sample-designs .osd-heading { flex-wrap: wrap; }
+      #out-sample-designs .osd-heading .osd-filename { width: 100%; margin-left: 0; }
+      #out-sample-designs .osd-save-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #out-sample-designs .osd-split, #out-sample-designs .osd-workflow, #out-sample-designs .osd-focus, #out-sample-designs .osd-three-col { grid-template-columns: 1fr; }
+      #out-sample-designs .osd-prompt-grid { grid-template-columns: repeat(3, minmax(62px, 1fr)); }
+      #out-sample-designs .osd-gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      #out-sample-designs .osd-flow-gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      #out-sample-designs .osd-image-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+  </style>
+
+    <div class="osd-top">
+      <strong class="osd-brand">MOSS</strong>
+      <nav class="osd-nav" aria-label="주요 메뉴">
+        <span>데이터셋 <small>Alt+1</small></span><span>자료 미리보기 <small>Alt+2</small></span><span>학습 설정 <small>Alt+3</small></span><span>메모리·속도 <small>Alt+4</small></span><span class="is-active">출력·샘플 <small>Alt+5</small></span><span>실행 <small>Alt+6</small></span><span>모니터 <small>Alt+7</small></span><span>결과 <small>18</small></span>
+      </nav>
+    </div>
+    <div class="osd-wrap">
+      <div class="osd-heading"><h2>출력·샘플</h2><span class="osd-tag">설정 변경됨</span><span class="osd-filename">261031twinxx_moss</span></div>
+      <section class="osd-section">
+        <div class="osd-section-head">출력 저장 <small class="osd-saved">● 경로 확인됨</small></div>
+        <div class="osd-body osd-save-grid">
+          <label class="osd-field"><span>출력 폴더</span><div class="osd-inline"><input aria-label="출력 폴더" value="O:/AI/training/.../output"><button class="osd-btn" type="button">찾기</button></div></label>
+          <label class="osd-field"><span>파일 이름</span><input aria-label="파일 이름" value="261031twinxx_moss"></label>
+          <label class="osd-field"><span>저장 형식</span><select aria-label="저장 형식"><option>safetensors</option></select></label>
+          <label class="osd-field"><span>에포크마다 저장</span><input aria-label="에포크마다 저장" value="1"></label>
+          <label class="osd-field"><span>샘플 생성 간격</span><input aria-label="샘플 생성 간격" value="1 에포크"></label>
+        </div>
+      </section>
+      <div class="osd-stage osd-split" style="margin-top:12px">
+        <section class="osd-section">
+          <div class="osd-section-head">샘플 프롬프트 <small>261031twinxx_moss_prompts.txt · 3개</small></div>
+          <div class="osd-body osd-prompts">
+            <article class="osd-prompt is-active">
+              <div class="osd-prompt-head"><strong>프롬프트 1</strong><span class="osd-tag">캡션 연결</span><span class="osd-prompt-actions"><button type="button">복제</button><button type="button">삭제</button></span></div>
+              <label class="osd-field"><span>긍정</span><textarea>injuu, ama_ai, 1girl, solo, brown hair, long hair, blue eyes, high ponytail, japanese clothes, microskirt</textarea></label>
+              <div class="osd-labeled"><span>부정</span><span class="osd-muted">비우면 기본값 사용</span></div>
+              <div class="osd-sizebar"><button type="button" class="selected">1:1</button><button type="button">3:4</button><button type="button">4:3</button><button type="button">9:16</button></div>
+              <div class="osd-prompt-grid">
+                <label class="osd-field"><span>너비</span><input value="1024" aria-label="너비"></label><label class="osd-field"><span>높이</span><input value="1024" aria-label="높이"></label><label class="osd-field"><span>스텝</span><input value="30" aria-label="스텝"></label><label class="osd-field"><span>CFG</span><input value="3.0" aria-label="CFG"></label><label class="osd-field"><span>Flow shift</span><input value="5.0" aria-label="Flow shift"></label><label class="osd-field"><span>시드</span><input value="42" aria-label="시드"></label>
+              </div>
+            </article>
+            <article class="osd-prompt"><div class="osd-prompt-head"><strong>프롬프트 2</strong><span class="osd-muted">다음 샘플</span><span class="osd-prompt-actions"><button type="button">열기</button></span></div><div class="osd-note">portrait, soft light, detailed line art …</div></article>
+            <button class="osd-btn" type="button">＋ 프롬프트 추가</button>
+          </div>
+        </section>
+        <section class="osd-section">
+          <div class="osd-section-head">데이터셋 이미지 <small>저장된 이미지 기준 · 클릭하면 캡션 적용</small></div>
+          <div class="osd-body">
+            <div class="osd-gallery-tools"><select aria-label="데이터셋 선택"><option>14_aki (48)</option></select><input data-live-search aria-label="파일 이름 또는 캡션 검색" placeholder="이름·캡션 검색"></div>
+            <div class="osd-gallery" data-gallery>
+              <button class="osd-thumb is-selected" type="button" aria-label="manga_014.jpg 선택" aria-pressed="true" data-art="014"><svg viewBox="0 0 90 90" role="img"><rect width="90" height="90" fill="#fff"/><path d="M19 88V58Q20 20 48 12Q70 18 70 57V88M25 45Q43 27 66 42M31 49h9m14 0h9M41 61q7 5 14 0M28 37l8-12 8 9 9-15 14 17" fill="none" stroke="#171717" stroke-width="2.3"/><circle cx="35" cy="49" r="1.5"/><circle cx="58" cy="49" r="1.5"/></svg></button>
+              <button class="osd-thumb" type="button" aria-label="manga_021.jpg 선택" aria-pressed="false" data-art="021"><svg viewBox="0 0 90 90" role="img"><rect width="90" height="90" fill="#fff"/><path d="M5 8h80v74H5zM30 82V55q2-28 18-31 20 2 21 31v27M28 44q17-22 39-7M35 48h7m13 0h7m-19 14q7 4 13-1M29 38l9-14 7 9 12-12 8 19" fill="none" stroke="#111" stroke-width="2"/><path d="M8 14h17v13H8zM11 18l10 0M11 22l8 0" fill="none" stroke="#111" stroke-width="1"/></svg></button>
+              <button class="osd-thumb" type="button" aria-label="manga_033.jpg 선택" aria-pressed="false" data-art="033"><svg viewBox="0 0 90 90" role="img"><rect width="90" height="90" fill="#fff"/><path d="M15 88Q19 47 42 36q25-4 34 52M28 45Q37 17 60 23q17 4 16 24M35 52h8m13-1h8m-20 13q8 3 14-1M25 38l11-18 9 12 11-17 12 18" fill="none" stroke="#111" stroke-width="2.2"/><circle cx="39" cy="52" r="1.5"/><circle cx="61" cy="51" r="1.5"/></svg></button>
+              <button class="osd-thumb" type="button" aria-label="manga_041.jpg 선택" aria-pressed="false" data-art="041"><svg viewBox="0 0 90 90" role="img"><rect width="90" height="90" fill="#eee"/><path d="M8 10h74v70H8zM18 78V48q4-25 26-25t27 25v30M22 45q18-23 46-5M32 49h8m15 0h8m-21 12q7 6 14 0M20 37l15-16 8 12 13-17 13 17" fill="none" stroke="#111" stroke-width="2"/><path d="M8 10l74 70M82 10L8 80" stroke="#777" stroke-width=".7"/></svg></button>
+              <button class="osd-thumb" type="button" aria-label="manga_052.jpg 선택" aria-pressed="false" data-art="052"><svg viewBox="0 0 90 90" role="img"><rect width="90" height="90" fill="#fff"/><path d="M12 25h66v53H12zM34 79V53q2-22 16-22t17 22v26M31 47q17-17 36-2M38 51h6m11 0h6m-15 12q5 4 10 0M30 41l10-12 8 7 11-14 9 17" fill="none" stroke="#111" stroke-width="2"/><path d="M17 12q14-9 29 0l-4 10H19z" fill="#fff" stroke="#111" stroke-width="1.5"/></svg></button>
+              <button class="osd-thumb" type="button" aria-label="manga_067.jpg 선택" aria-pressed="false" data-art="067"><svg viewBox="0 0 90 90" role="img"><rect width="90" height="90" fill="#fff"/><path d="M0 0h90v90H0zM24 90V57q2-29 22-31 25 2 27 31v33M23 47q21-22 48-7M33 52h8m14 0h8m-21 12q7 4 14-1M20 39l13-18 8 12 13-18 16 21" fill="none" stroke="#111" stroke-width="2"/><path d="M7 9h20v4H7zm4 7h13v3H11z" fill="#111"/></svg></button>
+              <button class="osd-thumb" type="button" aria-label="manga_074.jpg 선택" aria-pressed="false" data-art="074"><svg viewBox="0 0 90 90" role="img"><rect width="90" height="90" fill="#fff"/><path d="M7 10h76v70H7zM22 80V54q4-25 23-25t24 25v26M25 47q19-20 42-3M33 51h7m14 0h7m-18 11q7 6 13 0M23 41l12-16 8 12 12-18 12 19" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+              <button class="osd-thumb" type="button" aria-label="manga_088.jpg 선택" aria-pressed="false" data-art="088"><svg viewBox="0 0 90 90" role="img"><rect width="90" height="90" fill="#fff"/><path d="M0 4h90v82H0zM17 89V59q4-28 29-29 24 2 29 29v30M20 49q24-22 50-4M30 54h8m16 0h8m-19 11q6 5 13 0M16 41l16-20 8 14 15-19 14 22" fill="none" stroke="#111" stroke-width="2"/><path d="M71 8h13v10H71z" fill="none" stroke="#111"/></svg></button>
+            </div>
+            <div class="osd-caption">선택 이미지 · manga_014.jpg</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  <script>
+    const root = document.getElementById("out-sample-designs");
+    root.querySelectorAll("[data-gallery]").forEach(gallery => {
+      gallery.addEventListener("click", event => {
+        const tile = event.target.closest("[data-art]");
+        if (!tile) return;
+        gallery.querySelectorAll("[data-art]").forEach(item => {
+          item.classList.toggle("is-selected", item === tile);
+          item.setAttribute("aria-pressed", item === tile ? "true" : "false");
+        });
+        const caption = gallery.closest(".osd-section")?.querySelector(".osd-caption");
+        if (caption) caption.textContent = `선택 이미지 · manga_${tile.dataset.art}.jpg`;
+      });
+    });
+    root.querySelectorAll("[data-live-search]").forEach(input => {
+      input.addEventListener("input", () => {
+        const gallery = input.closest(".osd-body")?.querySelector("[data-gallery]");
+        if (!gallery) return;
+        const query = input.value.trim().toLowerCase();
+        gallery.querySelectorAll("[data-art]").forEach(tile => {
+          const name = `manga_${tile.dataset.art}.jpg`.toLowerCase();
+          tile.hidden = Boolean(query && !name.includes(query));
+        });
+      });
+    });
+    root.querySelectorAll(".osd-choice-list").forEach(list => {
+      list.addEventListener("click", event => {
+        const button = event.target.closest("button");
+        if (!button || button.textContent.includes("추가") || button.textContent.trim() === "＋") return;
+        list.querySelectorAll("button").forEach(item => {
+          item.classList.toggle("selected", item === button);
+          item.setAttribute("aria-pressed", item === button ? "true" : "false");
+        });
+      });
+    });
+  </script>
+  </section>
+
+  <section class="osd-screen" data-variant="단계별 흐름" aria-label="단계별 흐름 디자인" hidden>
+    <div class="osd-top">
+      <strong class="osd-brand">MOSS</strong>
+      <nav class="osd-nav" aria-label="주요 메뉴">
+        <span>데이터셋 <small>Alt+1</small></span><span>자료 미리보기 <small>Alt+2</small></span><span>학습 설정 <small>Alt+3</small></span><span>메모리·속도 <small>Alt+4</small></span><span class="is-active">출력·샘플 <small>Alt+5</small></span><span>실행 <small>Alt+6</small></span><span>모니터 <small>Alt+7</small></span><span>결과 <small>18</small></span>
+      </nav>
+    </div>
+    <div class="osd-wrap">
+      <div class="osd-heading"><h2>출력·샘플</h2><span class="osd-filename">261031twinxx_moss</span></div>
+      <section class="osd-section">
+        <div class="osd-section-head">학습 결과 저장 <small>필수 설정만 한 줄로</small></div>
+        <div class="osd-body osd-save-grid">
+          <label class="osd-field"><span>출력 폴더</span><div class="osd-inline"><input aria-label="출력 폴더" value="O:/AI/training/.../output"><button class="osd-btn" type="button">찾기</button></div></label>
+          <label class="osd-field"><span>파일 이름</span><input aria-label="파일 이름" value="261031twinxx_moss"></label>
+          <label class="osd-field"><span>형식</span><select aria-label="형식"><option>safetensors</option></select></label>
+          <label class="osd-field"><span>저장 주기</span><input aria-label="저장 주기" value="1 에포크"></label>
+          <button class="osd-btn" type="button">고급 저장 설정 ▾</button>
+        </div>
+      </section>
+      <div class="osd-stage osd-workflow" style="margin-top:12px">
+        <section class="osd-section">
+          <div class="osd-section-head">작업 순서</div>
+          <div class="osd-body">
+            <div class="osd-step done"><span class="osd-step-num">✓</span><strong>저장 위치</strong><span class="osd-step-meta">설정 완료</span></div>
+            <div class="osd-step done"><span class="osd-step-num">2</span><strong>프롬프트</strong><span class="osd-step-meta">3개</span></div>
+            <div class="osd-step"><span class="osd-step-num">3</span><strong>참조 이미지</strong><span class="osd-step-meta">선택 사항</span></div>
+            <div style="margin-top:12px"><div class="osd-field"><span>샘플 프롬프트 파일</span><input aria-label="샘플 프롬프트 파일" value="261031twinxx_moss_prompts.txt"></div><div class="osd-note" style="margin-top:7px">샘플 생성: 매 1 에포크 · 학습 전 생성 안 함</div></div>
+          </div>
+        </section>
+        <section class="osd-section">
+          <div class="osd-section-head">샘플 프롬프트 <small>선택한 프롬프트 편집</small></div>
+          <div class="osd-body">
+            <div class="osd-choice-list" aria-label="프롬프트 선택"><button class="osd-btn selected" type="button" aria-pressed="true">01 · 인물 전신</button><button class="osd-btn" type="button" aria-pressed="false">02 · 인물 클로즈업</button><button class="osd-btn" type="button" aria-pressed="false">＋ 추가</button></div>
+            <div class="osd-labeled"><span>긍정 프롬프트</span><span class="osd-tag">캡션에서 가져오기</span></div>
+            <textarea aria-label="긍정 프롬프트">injuu, ama_ai, 1girl, solo, brown hair, long hair, blue eyes, high ponytail, japanese clothes, microskirt</textarea>
+            <div class="osd-labeled"><span>부정 프롬프트</span><span class="osd-muted">비어 있음</span></div>
+            <input aria-label="부정 프롬프트" placeholder="기본 부정 프롬프트 사용">
+            <div class="osd-sizebar"><span class="osd-muted" style="align-self:center;margin-right:4px">크기</span><button class="selected" type="button">1:1</button><button type="button">3:4</button><button type="button">4:3</button><button type="button">9:16</button><button type="button">16:9</button></div>
+            <div class="osd-prompt-grid"><label class="osd-field"><span>너비</span><input value="1024" aria-label="너비"></label><label class="osd-field"><span>높이</span><input value="1024" aria-label="높이"></label><label class="osd-field"><span>스텝</span><input value="30" aria-label="스텝"></label><label class="osd-field"><span>CFG</span><input value="3.0" aria-label="CFG"></label><label class="osd-field"><span>Flow shift</span><input value="5.0" aria-label="Flow shift"></label><label class="osd-field"><span>시드</span><input value="42" aria-label="시드"></label></div>
+            <div class="osd-section" style="margin-top:12px">
+              <div class="osd-section-head">참조 이미지 <small>14_aki · 48장</small></div>
+              <div class="osd-body"><div class="osd-gallery osd-flow-gallery" data-gallery>
+                <button class="osd-thumb is-selected" type="button" aria-label="manga_014.jpg 선택" aria-pressed="true" data-art="014"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M19 88V58Q20 20 48 12Q70 18 70 57V88M25 45Q43 27 66 42M31 49h9m14 0h9M41 61q7 5 14 0M28 37l8-12 8 9 9-15 14 17" fill="none" stroke="#171717" stroke-width="2.3"/><circle cx="35" cy="49" r="1.5"/><circle cx="58" cy="49" r="1.5"/></svg></button>
+                <button class="osd-thumb" type="button" aria-label="manga_021.jpg 선택" aria-pressed="false" data-art="021"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M5 8h80v74H5zM30 82V55q2-28 18-31 20 2 21 31v27M28 44q17-22 39-7M35 48h7m13 0h7m-19 14q7 4 13-1M29 38l9-14 7 9 12-12 8 19" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+                <button class="osd-thumb" type="button" aria-label="manga_033.jpg 선택" aria-pressed="false" data-art="033"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M15 88Q19 47 42 36q25-4 34 52M28 45Q37 17 60 23q17 4 16 24M35 52h8m13-1h8m-20 13q8 3 14-1M25 38l11-18 9 12 11-17 12 18" fill="none" stroke="#111" stroke-width="2.2"/></svg></button>
+                <button class="osd-thumb" type="button" aria-label="manga_041.jpg 선택" aria-pressed="false" data-art="041"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#eee"/><path d="M8 10h74v70H8zM18 78V48q4-25 26-25t27 25v30M22 45q18-23 46-5M32 49h8m15 0h8m-21 12q7 6 14 0M20 37l15-16 8 12 13-17 13 17" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+                <button class="osd-thumb" type="button" aria-label="manga_052.jpg 선택" aria-pressed="false" data-art="052"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M12 25h66v53H12zM34 79V53q2-22 16-22t17 22v26M31 47q17-17 36-2M38 51h6m11 0h6m-15 12q5 4 10 0M30 41l10-12 8 7 11-14 9 17" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+                <button class="osd-thumb" type="button" aria-label="manga_067.jpg 선택" aria-pressed="false" data-art="067"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M0 0h90v90H0zM24 90V57q2-29 22-31 25 2 27 31v33M23 47q21-22 48-7M33 52h8m14 0h8m-21 12q7 4 14-1M20 39l13-18 8 12 13-18 16 21" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+                <button class="osd-thumb" type="button" aria-label="manga_074.jpg 선택" aria-pressed="false" data-art="074"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M7 10h76v70H7zM22 80V54q4-25 23-25t24 25v26M25 47q19-20 42-3M33 51h7m14 0h7m-18 11q7 6 13 0M23 41l12-16 8 12 12-18 12 19" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+                <button class="osd-thumb" type="button" aria-label="manga_088.jpg 선택" aria-pressed="false" data-art="088"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M0 4h90v82H0zM17 89V59q4-28 29-29 24 2 29 29v30M20 49q24-22 50-4M30 54h8m16 0h8m-19 11q6 5 13 0M16 41l16-20 8 14 15-19 14 22" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+              </div></div>
+            </div>
+            <div class="osd-footer"><button class="osd-btn" type="button">＋ 프롬프트 추가</button><button class="osd-btn primary" type="button">변경 저장</button></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="osd-screen" data-variant="이미지 중심" aria-label="이미지 중심 디자인" hidden>
+    <div class="osd-top">
+      <strong class="osd-brand">MOSS</strong>
+      <nav class="osd-nav" aria-label="주요 메뉴">
+        <span>데이터셋 <small>Alt+1</small></span><span>자료 미리보기 <small>Alt+2</small></span><span>학습 설정 <small>Alt+3</small></span><span>메모리·속도 <small>Alt+4</small></span><span class="is-active">출력·샘플 <small>Alt+5</small></span><span>실행 <small>Alt+6</small></span><span>모니터 <small>Alt+7</small></span><span>결과 <small>18</small></span>
+      </nav>
+    </div>
+    <div class="osd-wrap">
+      <div class="osd-heading"><h2>출력·샘플</h2><span class="osd-filename">프롬프트와 데이터 이미지 연결</span></div>
+      <section class="osd-section">
+        <div class="osd-section-head">데이터셋 이미지 <small>클릭해 캡션을 현재 프롬프트에 적용</small></div>
+        <div class="osd-body">
+          <div class="osd-gallery-tools"><select aria-label="데이터셋 선택"><option>14_aki (48)</option></select><input data-live-search aria-label="파일 이름 또는 캡션 검색" placeholder="파일 이름·캡션 검색"></div>
+          <div class="osd-gallery osd-image-grid" data-gallery>
+            <button class="osd-thumb is-selected" type="button" aria-label="manga_014.jpg 선택" aria-pressed="true" data-art="014"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M19 88V58Q20 20 48 12Q70 18 70 57V88M25 45Q43 27 66 42M31 49h9m14 0h9M41 61q7 5 14 0M28 37l8-12 8 9 9-15 14 17" fill="none" stroke="#171717" stroke-width="2.3"/><circle cx="35" cy="49" r="1.5"/><circle cx="58" cy="49" r="1.5"/></svg></button>
+            <button class="osd-thumb" type="button" aria-label="manga_021.jpg 선택" aria-pressed="false" data-art="021"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M5 8h80v74H5zM30 82V55q2-28 18-31 20 2 21 31v27M28 44q17-22 39-7M35 48h7m13 0h7m-19 14q7 4 13-1M29 38l9-14 7 9 12-12 8 19" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+            <button class="osd-thumb" type="button" aria-label="manga_033.jpg 선택" aria-pressed="false" data-art="033"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M15 88Q19 47 42 36q25-4 34 52M28 45Q37 17 60 23q17 4 16 24M35 52h8m13-1h8m-20 13q8 3 14-1M25 38l11-18 9 12 11-17 12 18" fill="none" stroke="#111" stroke-width="2.2"/></svg></button>
+            <button class="osd-thumb" type="button" aria-label="manga_041.jpg 선택" aria-pressed="false" data-art="041"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#eee"/><path d="M8 10h74v70H8zM18 78V48q4-25 26-25t27 25v30M22 45q18-23 46-5M32 49h8m15 0h8m-21 12q7 6 14 0M20 37l15-16 8 12 13-17 13 17" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+            <button class="osd-thumb" type="button" aria-label="manga_052.jpg 선택" aria-pressed="false" data-art="052"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M12 25h66v53H12zM34 79V53q2-22 16-22t17 22v26M31 47q17-17 36-2M38 51h6m11 0h6m-15 12q5 4 10 0M30 41l10-12 8 7 11-14 9 17" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+            <button class="osd-thumb" type="button" aria-label="manga_067.jpg 선택" aria-pressed="false" data-art="067"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M0 0h90v90H0zM24 90V57q2-29 22-31 25 2 27 31v33M23 47q21-22 48-7M33 52h8m14 0h8m-21 12q7 4 14-1M20 39l13-18 8 12 13-18 16 21" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+            <button class="osd-thumb" type="button" aria-label="manga_074.jpg 선택" aria-pressed="false" data-art="074"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M7 10h76v70H7zM22 80V54q4-25 23-25t24 25v26M25 47q19-20 42-3M33 51h7m14 0h7m-18 11q7 6 13 0M23 41l12-16 8 12 12-18 12 19" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+            <button class="osd-thumb" type="button" aria-label="manga_088.jpg 선택" aria-pressed="false" data-art="088"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M0 4h90v82H0zM17 89V59q4-28 29-29 24 2 29 29v30M20 49q24-22 50-4M30 54h8m16 0h8m-19 11q6 5 13 0M16 41l16-20 8 14 15-19 14 22" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+            <button class="osd-thumb" type="button" aria-label="manga_093.jpg 선택" aria-pressed="false" data-art="093"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#f4f4f1"/><path d="M9 8h72v74H9zM20 80V52q3-24 25-24 23 2 25 24v28M23 45q19-20 43-3M32 50h8m14 0h8m-20 12q7 5 13 0M20 38l11-17 10 12 11-16 15 20" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+            <button class="osd-thumb" type="button" aria-label="manga_106.jpg 선택" aria-pressed="false" data-art="106"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M4 5h82v80H4zM20 89V58q4-28 27-28 23 1 27 28v31M20 49q25-21 53-3M30 54h9m16 0h8m-20 11q6 4 13 0M16 39l15-20 9 14 13-18 19 23" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+            <button class="osd-thumb" type="button" aria-label="manga_119.jpg 선택" aria-pressed="false" data-art="119"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#fff"/><path d="M16 90V60q3-27 28-31 23 3 28 31v30M19 49q24-23 50-5M29 55h9m16 0h8m-19 10q7 6 14 0M15 40l15-20 10 14 12-19 17 23" fill="none" stroke="#111" stroke-width="2.2"/><path d="M5 9h23v11H5z" fill="#fff" stroke="#111"/></svg></button>
+            <button class="osd-thumb" type="button" aria-label="manga_127.jpg 선택" aria-pressed="false" data-art="127"><svg viewBox="0 0 90 90"><rect width="90" height="90" fill="#eee"/><path d="M7 7h76v76H7zM18 89V57q3-27 27-29 23 2 27 29v32M20 48q25-20 53-3M31 53h8m16 0h8m-20 11q6 5 13 0M16 38l16-18 9 14 13-18 17 22" fill="none" stroke="#111" stroke-width="2"/></svg></button>
+          </div>
+        </div>
+      </section>
+      <div class="osd-stage osd-focus" style="margin-top:12px">
+        <section class="osd-section">
+          <div class="osd-section-head">선택 이미지 <small class="osd-caption">manga_014.jpg · 캡션 있음</small></div>
+          <div class="osd-body"><div class="osd-selected-image"><svg viewBox="0 0 220 280" role="img" aria-label="흑백 만화 인물 미리보기"><rect width="220" height="280" fill="#fff"/><path d="M42 280v-71q5-89 68-102 63 12 68 102v71M68 132q19-61 61-58 55 4 56 65M72 150q43-45 103-20M91 159h18m39 0h17m-40 34q16 14 33-1M70 128l19-49 23 30 23-40 39 54M38 280q18-59 72-57 55 2 73 57" fill="none" stroke="#171717" stroke-width="4"/><circle cx="100" cy="160" r="3"/><circle cx="156" cy="160" r="3"/><path d="M13 18h50v27H13zM20 27h35M20 35h23" fill="none" stroke="#171717" stroke-width="2"/></svg></div><div class="osd-caption">이미지를 선택하면 캡션으로 프롬프트를 채울 수 있습니다.</div></div>
+        </section>
+        <section class="osd-section">
+          <div class="osd-section-head">샘플 설정 <small>현재 프롬프트 1</small></div>
+          <div class="osd-body">
+            <div class="osd-choice-list" aria-label="프롬프트 선택"><button class="osd-btn selected" type="button" aria-pressed="true">프롬프트 1</button><button class="osd-btn" type="button" aria-pressed="false">프롬프트 2</button><button class="osd-btn" type="button" aria-pressed="false">＋</button></div>
+            <div class="osd-labeled"><span>긍정 프롬프트</span><span class="osd-tag">캡션 가져오기</span></div>
+            <textarea aria-label="긍정 프롬프트">injuu, ama_ai, 1girl, solo, brown hair, long hair, blue eyes, high ponytail, japanese clothes, microskirt</textarea>
+            <div class="osd-labeled"><span>부정 프롬프트</span><span class="osd-muted">기본값</span></div>
+            <input aria-label="부정 프롬프트" placeholder="기본값 사용">
+            <div class="osd-sizebar"><button type="button" class="selected">1:1</button><button type="button">3:4</button><button type="button">4:3</button><button type="button">9:16</button></div>
+            <div class="osd-prompt-grid"><label class="osd-field"><span>너비</span><input value="1024" aria-label="너비"></label><label class="osd-field"><span>높이</span><input value="1024" aria-label="높이"></label><label class="osd-field"><span>스텝</span><input value="30" aria-label="스텝"></label><label class="osd-field"><span>CFG</span><input value="3.0" aria-label="CFG"></label><label class="osd-field"><span>Flow shift</span><input value="5.0" aria-label="Flow shift"></label><label class="osd-field"><span>시드</span><input value="42" aria-label="시드"></label></div>
+            <div class="osd-footer"><button class="osd-btn" type="button">저장 설정</button><button class="osd-btn primary" type="button">변경 저장</button></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+</div>

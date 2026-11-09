@@ -1,0 +1,29 @@
+# 학습 결과·캐시·로그 (크다)
+output/
+logs/
+ui_logs/
+.preview_cache/
+.slider_pairs/
+__pycache__/
+*.pyc
+
+# 실행 상태
+.moss_ui_state.json
+.moss_stop_request
+
+# 실험 산출물 (그림·모델·로그). 스크립트·문서·queue.json·summary.txt 는 남긴다
+experiments/**/out/
+experiments/**/campaign/eval/
+experiments/**/campaign/logs/
+experiments/**/campaign/gallery/
+experiments/**/survey/
+experiments/**/*.png
+experiments/**/*.jpg
+experiments/**/*.pt
+experiments/**/*.log
+*.safetensors
+*.npz
+*.tmp
+
+# 실험용 데이터셋 사본(캡션)
+experiments/int8_ab/data/

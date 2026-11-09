@@ -1,0 +1,15 @@
+# INT8 vs BF16 비교 실험용 (원본: D:\AI\training\source\kotaro\judo\training\kotaro_nearest_2x\6_ungrouped 복사본)
+[general]
+enable_multiline_caption = true
+caption_extension = ".txt"
+
+[[datasets]]
+resolution = 1024
+batch_size = 1
+enable_bucket = true
+min_bucket_reso = 512
+max_bucket_reso = 2048
+
+  [[datasets.subsets]]
+  image_dir = "O:/Ai/training/tool/sd-scripts-moss/my_moss/experiments/int8_ab/data"
+  num_repeats = 1

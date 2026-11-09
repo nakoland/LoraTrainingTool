@@ -1,0 +1,2 @@
+injuu, ama_ai, 1girl, solo, brown hair, long hair, blue eyes, high ponytail, japanese clothes, microskirt, hagoromo, sash, blue skirt, outstretched arms, abstract background, black obi --w 1024 --h 1024 --s 30 --d 42
+injuu, sutra, 1girl, solo, white hair, long hair, medium breasts, high ponytail, hair rings, dark-skinned female, underboob, red bikini, bikini top only, bracelet, armlet, smile, abstract background, staff --w 1024 --h 1024 --s 30 --d 42

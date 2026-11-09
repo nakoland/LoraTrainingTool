@@ -1,0 +1,2 @@
+1girl, standing, pants, bra, long hair, black hair --w 1024 --h 1024 --s 30 --d 42
+1girl, ass, from behind, back --w 1024 --h 1024 --s 30 --d 42
