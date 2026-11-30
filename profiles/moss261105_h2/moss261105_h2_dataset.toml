@@ -22,10 +22,14 @@ min_bucket_reso = 512
 max_bucket_reso = 2048
 
   [[datasets.subsets]]
-  image_dir = "D:/AI/training/source/3x3/training/100_tattoo"
-  num_repeats = 100
+  image_dir = "D:/AI/training/source/H2/training/8_260923/16_koga_haruka"
+  num_repeats = 1
   # caption_dropout_rate = 0.05
 
   [[datasets.subsets]]
-  image_dir = "D:/AI/training/source/3x3/training/1105mei"
+  image_dir = "D:/AI/training/source/H2/training/8_260923/8_amamiya_hikari"
+  num_repeats = 1
+
+  [[datasets.subsets]]
+  image_dir = "D:/AI/training/source/H2/training/8_260923/8_ungrouped"
   num_repeats = 1

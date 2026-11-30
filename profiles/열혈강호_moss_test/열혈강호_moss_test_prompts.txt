@@ -1,0 +1,2 @@
+damhwarin, monochrome, greyscale, 1girl, solo, long hair, gloves, armor, breastplate, fighting stance, holding, serious, sweat, bamboo, sword, polearm --w 1024 --h 1024 --s 30 --d 42
+damhwarin, monochrome, greyscale, 1girl, solo, long hair, pants, breastplate, from behind, facing away, ass, running, dual wielding, katana --w 1024 --h 1024 --s 30 --d 42

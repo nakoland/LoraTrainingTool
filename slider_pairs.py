@@ -40,6 +40,7 @@ SEAM_STEP = 2.0      # auto: 위아래로 한 칸 움직일 때 더하는 비용
 SEAM_OUTSIDE = 0.3   # auto: 경계 바깥에 남는 바뀐 칸(비율 × 255)에 매기는 비용 배수
 SEAM_BAD = 38        # 경계 어긋남: 두 원본 차이(0~255)가 이보다 큰 픽셀을 어긋난 것으로 센다
 SEAM_WARN = 3       # 경계 어긋남이 이 % 이상이면 학습 로그·화면에서 알린다(6% 이상은 화면에서 빨강). 22쌍 실측: 대부분 0.4~2%, 팔이 끊긴 쌍 5%
+CAPTION_RULE = 2      # 묶음 서명에 넣는다. 2(2026-11-13): 빈 캡션이면 캡션 파일을 쓰지 않는다
 SEAM_VERSION = 3     # 묶음 서명에 넣는다(경계 방식·서명 방식이 바뀌면 다시 만든다)
 
 
@@ -323,7 +324,7 @@ def _make_item(idx, a, p, n, ps, ns, caption_ext, overrides=None):
 def _signature(pairs, resolution, steps, fallback, mask=None):
     """입력 서명. 마스크는 쌍마다 실제로 쓸 옵션(쌍별 설정 반영)과 그때 쓰는 마스크 파일만 넣는다
     (마스크를 쓰지 않는 쌍의 마스크 파일이 바뀌어도 다시 만들지 않는다)."""
-    h = hashlib.sha1(json.dumps([resolution, steps, fallback, SEAM_VERSION], ensure_ascii=False).encode("utf-8"))
+    h = hashlib.sha1(json.dumps([resolution, steps, fallback, SEAM_VERSION, CAPTION_RULE], ensure_ascii=False).encode("utf-8"))
     for it in pairs:
         eff = effective_mask(it, mask)
         h.update(json.dumps(eff, sort_keys=True).encode("utf-8"))
@@ -541,8 +542,12 @@ def build_pairs(folder, first, out_dir, resolution, steps, caption_ext=".txt", f
             name += "_"
         used.add(name.lower())
         combo.save(os.path.join(out_dir, name + ".png"))
-        with open(os.path.join(out_dir, name + ".txt"), "w", encoding="utf-8") as f:
-            f.write(it["caption"] if it["caption"] is not None else fallback_caption)
+        # 빈 캡션 파일은 sd-scripts 가 'caption file is empty' assert 로 학습을 멈춘다(2026-11-13 실제 오류).
+        # 캡션 파일이 없으면 경고만 하고 빈 캡션으로 학습하므로, 빈 캡션이면 파일을 쓰지 않는다
+        caption = it["caption"] if (it["caption"] or "").strip() else fallback_caption  # 빈 캡션 파일도 '없음'으로
+        if caption and caption.strip():
+            with open(os.path.join(out_dir, name + ".txt"), "w", encoding="utf-8") as f:
+                f.write(caption)
         max_area = max(max_area, hw * 2 * hh)
         max_side = max(max_side, hw * 2, hh)
     with open(manifest_path, "w", encoding="utf-8") as f:

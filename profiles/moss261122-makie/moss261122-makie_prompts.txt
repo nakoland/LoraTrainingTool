@@ -1,0 +1,2 @@
+makie, 1girl, solo, short hair, lipstick, nude, stud earrings, looking at viewer, facing viewer, parted lips, armpits, smile, blue background, head down --w 1024 --h 1024 --s 30 --d 42
+makie, 1girl, 1boy, short hair, scar on face, earrings, looking down, open mouth, parted lips, smile, closed eyes, lamp --w 1024 --h 1024 --s 30 --d 42

@@ -22,6 +22,6 @@ min_bucket_reso = 512
 max_bucket_reso = 2048
 
   [[datasets.subsets]]
-  image_dir = "D:/AI/training/source/fable/training/fable_nearest_2x/10_fable0911"
-  num_repeats = 6
+  image_dir = "D:/AI/training/source/#test/kushina/training/20_kushina0205"
+  num_repeats = 1
   # caption_dropout_rate = 0.05

@@ -1,0 +1,2 @@
+fmmi, striped shirt, solo, blank speech bubble, handbag, blank speech bubble, striped shirt, 1girl, solo, watch, monochrome, handbag, monochrome, 1girl, watch --w 1024 --h 1024 --s 30 --d 42
+fmmi, lips, clothes pull, monochrome, solo, long hair, sweat, nipples, large breasts, bra, 1girl --w 1024 --h 1024 --s 30 --d 42

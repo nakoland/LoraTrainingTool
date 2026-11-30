@@ -23,6 +23,6 @@ max_bucket_reso = 2048
 bucket_reso_steps = 32
 
   [[datasets.subsets]]
-  image_dir = "D:/AI/training/source/twinangels/training/twinangels_nearest_2x/twinxx/3_twinxx"
-  num_repeats = 3
+  image_dir = "D:/AI/training/source/열혈강호/training/담화린"
+  num_repeats = 1
   # caption_dropout_rate = 0.05

@@ -1,0 +1,1 @@
+meixing, monochrome, greyscale, halftone, 2girls, short hair, bob cut, freckles, school uniform, serafuku, looking at viewer, smile, blush, spoken heart --w 1024 --h 1024 --s 30 --d 42

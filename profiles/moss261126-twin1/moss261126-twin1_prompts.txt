@@ -1,0 +1,1 @@
+meixing, monochrome, greyscale, halftone, 1girl, solo, short hair, profile, portrait, from side, open mouth, sweatdrop, on side, wide-eyed, empty eyes --w 1024 --h 1024 --s 30 --d 42

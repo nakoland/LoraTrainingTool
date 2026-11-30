@@ -1,5 +1,8 @@
 # 슬라이더 LoRA 여러 개를 같은 프롬프트·시드·배율로 생성하고 지표를 남긴다 (모델은 한 번만 올린다).
-# 실행: venv\Scripts\python.exe -u eval_lora.py --out <폴더> --weights 1,1.5,2 <lora.safetensors> ...
+# 실행: venv\Scripts\python.exe -u eval_lora.py --out <폴더> --weights 1,1.5,2 [--preset user] <lora.safetensors> ...
+# --preset: user(기본, 사용자 ComfyUI: SFT bf16, dpmpp_2m + beta57 50스텝, CFG 3.5, 사용자 네거티브) /
+#           fizgig(SFT, res_multistep + simple 30스텝, CFG 4, SLG 22 앞 절반, Fizgig 네거티브) /
+#           official(예전 평가: base INT8, Euler 30스텝, CFG 3, 네거티브 없음, 22번 블록 건너뜀). 프리셋마다 --out 을 따로 쓴다.
 # 결과: <out>/base/*.png(원본, 한 번만), <out>/<LoRA 이름>/*.png, <out>/metrics.jsonl, <out>/<LoRA 이름>_grid.png
 import argparse
 import json
@@ -66,6 +69,9 @@ def main():
     ap.add_argument("loras", nargs="*")
     ap.add_argument("--out", required=True)
     ap.add_argument("--weights", default="1,1.5,2")
+    ap.add_argument("--preset", default="user", choices=["user", "fizgig", "official"])
+    ap.add_argument("--dit", default=None, help="DiT 파일(비우면 프리셋: user·fizgig 는 SFT bf16, official 은 base)")
+    ap.add_argument("--negative", default=None, help="네거티브(비우면 프리셋 값)")
     a = ap.parse_args()
     os.makedirs(os.path.join(a.out, "base"), exist_ok=True)
     weights = [float(w) for w in a.weights.split(",")]
@@ -75,24 +81,33 @@ def main():
     import moss_image_minimal_inference as mi
     from library import moss_image_train_utils as tu, moss_image_utils
     from networks import lora_generic
+    sys.path.insert(0, os.path.join(ROOT, "my_moss"))
+    import moss_sampling as ms
+
+    P = ms.PRESETS[a.preset]
+    dit_path = a.dit or ("D:/AI/#shared/models/diffusion_models/moss_image_base_bf16.safetensors" if a.preset == "official"
+                         else "D:/AI/#shared/models/diffusion_models/moss_image_sft_bf16.safetensors")
+    negative = ms.strip_weights(a.negative if a.negative is not None else
+                                {"user": ms.USER_NEGATIVE, "fizgig": ms.DEFAULT_NEGATIVE, "official": ""}[a.preset])
+    print(f"preset {a.preset}: {P}, dit {os.path.basename(dit_path)}, negative '{negative}'", flush=True)
 
     dev = torch.device("cuda")
-    sys.argv = ["x", "--dit", "D:/AI/#shared/models/diffusion_models/moss_image_base_bf16.safetensors",
+    sys.argv = ["x", "--dit", dit_path,
                 "--vae", "D:/AI/#shared/models/vae/flux2-vae.safetensors",
                 "--text_encoder", "D:/AI/#shared/models/clip/moss_image_qwen3.5_9b/model-00001-of-00004.safetensors",
                 "--tokenizer_cache_dir", "D:/AI/#shared/models/clip/moss_image_qwen3.5_9b/tokenizer_cache",
-                "--save_path", a.out, "--prompt", "x", "--convrot_int8", "--attn_mode", "flash"]
+                "--save_path", a.out, "--prompt", "x", "--attn_mode", "flash"] + (["--convrot_int8"] if a.preset == "official" else [])
     args = mi.parse_args()
 
     cache_path = os.path.join(a.out, "te_cache.pt")
     conds = torch.load(cache_path) if os.path.exists(cache_path) else {}
-    need = [p for p in PROMPTS + [""] if p not in conds]
+    need = [p for p in PROMPTS + [negative] if p not in conds]
     if need:
         t = time.time()
         tok = moss_image_utils.load_tokenizer(args.tokenizer_cache_dir)
         te = mi.load_text_encoder(args, torch.device("cpu"))
         for p in PROMPTS:
-            args.prompt, args.negative_prompt = p, ""
+            args.prompt, args.negative_prompt = p, negative
             mi.prepare_text_inputs(args, tok, te, torch.device("cpu"), conds)
         del te
         torch.save(conds, cache_path)
@@ -100,26 +115,23 @@ def main():
 
     dit = mi.load_dit_model(args, dev)
     vae = mi.load_vae(args, dev)
-    skip = tu.parse_skip_layers(args.uncond_skip_layers)
-    sig = tu.get_sampling_sigmas(STEPS, args.flow_shift).to(dev)
+    official_skip = tu.parse_skip_layers(args.uncond_skip_layers) if a.preset == "official" else ()
+    sig = ms.get_sigmas(P["scheduler"], P["steps"], args.flow_shift)
     baseline_fwd = {id(m) for m in dit.modules() if "forward" in m.__dict__}
     embeds = []
     for p in PROMPTS:
         pos, pm = moss_image_utils.pad_text_embeds([conds[p].to(dev)])
-        neg, nm = moss_image_utils.pad_text_embeds([conds[""].to(dev)])
+        neg, nm = moss_image_utils.pad_text_embeds([conds[negative].to(dev)])
         embeds.append((pos.to(dit.dtype), pm, neg.to(dit.dtype), nm))
 
     def gen(pi, seed):
         pos, pm, neg, nm = embeds[pi]
         g = torch.Generator(device="cpu").manual_seed(seed)
         lat = torch.randn((1, dit.latent_channels, SIZE[0] // 16, SIZE[1] // 16), generator=g, dtype=torch.float32).to(dev)
+        den = ms.make_denoiser(dit, pos, pm, neg, nm, P["cfg"], args.flow_shift, slg_layers=(22,) if P["slg"] else (),
+                               slg_start=0.0, slg_end=0.5, official_skip=official_skip)
         with torch.no_grad():
-            for i in range(len(sig) - 1):
-                ts = (sig[i] * tu.NUM_TRAIN_TIMESTEPS).expand(1)
-                x = lat.to(dit.dtype)
-                pr = dit(x, ts, pos, pm).float()
-                un = dit(x, ts, neg, nm, skip_layers=skip).float()
-                lat = tu.euler_step(lat, un + args.guidance_scale * (pr - un), sig, i)
+            lat = ms.sample(den, lat, sig, P["sampler"])
         px = mi.decode_latents(vae, lat, dev)
         return Image.fromarray(((px.permute(1, 2, 0).numpy() + 1) * 127.5).clip(0, 255).astype("uint8"))
 

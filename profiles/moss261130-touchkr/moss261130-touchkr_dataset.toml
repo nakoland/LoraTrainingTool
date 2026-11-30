@@ -1,0 +1,28 @@
+# MOSS-Image 데이터셋 설정
+# image_dir 를 학습할 이미지 폴더로 바꾼다. 캡션은 이미지와 같은 이름의 .txt
+# 캐시(*_moss.npz, *_moss_te.npz)가 이미지 폴더 안에 생성된다.
+#
+# 캡션 팁: MOSS는 긴 자연어 캡션으로 학습된 모델이다.
+# 한 이미지에 캡션 후보를 여러 개 두려면 .txt 안에서 ---===--- 줄로 구분한다
+# (스텝마다 하나를 무작위로 고름). 예)
+#   A girl with long black hair standing in a classroom, ...
+#   ---===---
+#   1girl, long hair, black hair, classroom, standing
+
+[general]
+enable_multiline_caption = true
+caption_extension = ".txt"
+
+[[datasets]]
+resolution = 1024
+batch_size = 2
+enable_bucket = true
+bucket_no_upscale = true
+min_bucket_reso = 512
+max_bucket_reso = 2048
+bucket_reso_steps = 32
+
+  [[datasets.subsets]]
+  image_dir = "D:/AI/training/source/터치/training/8_0906"
+  num_repeats = 6
+  # caption_dropout_rate = 0.05

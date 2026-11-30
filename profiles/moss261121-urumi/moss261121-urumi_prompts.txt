@@ -1,0 +1,2 @@
+gto_urumi, monochrome, greyscale, 1girl, solo, long hair, shirt, school uniform, sweater vest, long sleeves, neck ribbon, upper body, looking at viewer, hand on hip, frown, simple background, white background --w 1024 --h 1024 --s 30 --d 42
+gto_urumi, greyscale, monochrome, 1girl, solo, long hair, shirt, wristwatch, upper body, open mouth, teeth, head rest, blush, :o, simple background, white background, spoken ellipsis, ... --w 1024 --h 1024 --s 30 --d 42

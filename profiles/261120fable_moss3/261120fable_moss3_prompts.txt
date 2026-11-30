@@ -1,0 +1,2 @@
+fmmi, monochrome, greyscale, 1girl, solo, long hair, cardigan, shirt, long sleeves, upper body, spoken ellipsis, ... --w 1024 --h 1024 --s 30 --d 42
+fmmi, monochrome, greyscale, 1girl, solo, long hair, large breasts, nipples, bra, plaid dress, jacket, clothes pull, bra pull, lips, tears, sweat, white background --w 1024 --h 1024 --s 30 --d 42

@@ -1,0 +1,83 @@
+# MOSS-Image LoRA 학습 설정 (RTX 5090 32GB 기준)
+# 사용법: my_moss\train_moss.bat my_moss\moss_lora_32gb.toml
+# 명령줄에 같은 인자를 주면 이 파일 값보다 우선한다. 예) --max_train_epochs=20
+
+[model]
+pretrained_model_name_or_path = "D:/AI/#shared/models/diffusion_models/moss_image_base_bf16.safetensors"
+text_encoder = "D:/AI/#shared/models/clip/moss_image_qwen3.5_9b/model-00001-of-00004.safetensors"
+vae = "D:/AI/#shared/models/vae/flux2-vae.safetensors"
+tokenizer_cache_dir = "D:/AI/#shared/models/clip/moss_image_qwen3.5_9b/tokenizer_cache"
+
+[dataset]
+# 학습할 이미지 폴더는 이 데이터셋 설정 파일에서 지정한다
+dataset_config = "O:/Ai/training/tool/sd-scripts-moss/my_moss/profiles/moss261130-mexing_lokr/moss261130-mexing_lokr_dataset.toml"
+max_data_loader_n_workers = 2
+persistent_data_loader_workers = true
+
+[output]
+output_dir = "O:/Ai/training/tool/sd-scripts-moss/my_moss/output"
+output_name = "moss261130-mexing_lokr"
+logging_dir = "O:/Ai/training/tool/sd-scripts-moss/my_moss/logs"
+save_model_as = "safetensors"
+save_every_n_epochs = 1
+# 샘플 이미지: 에포크마다 prompts.txt의 프롬프트로 생성 (끄려면 이 두 줄을 지운다)
+sample_prompts = "O:/Ai/training/tool/sd-scripts-moss/my_moss/profiles/moss261130-mexing_lokr/moss261130-mexing_lokr_prompts.txt"
+sample_every_n_epochs = 1
+
+[network]
+network_module = "networks.lokr"
+# network_dim = 64
+# network_alpha = 32
+# DiT만 학습 (공식 권장: 텍스트 인코더는 고정)
+network_train_unet_only = true
+lokr_factor = 4
+
+[optimizer]
+optimizer_type = "Muon"
+learning_rate = 5e-5
+lr_scheduler = "cosine"
+max_train_epochs = 15
+seed = 42
+optimizer_args = ["adjust_lr_fn='match_rms_adamw'", "weight_decay=0.01"]
+lr_warmup_steps = 0
+lora_ema_decay = 0.98
+
+[timestep]
+# MOSS-Image 사전학습 분포 재현 (가이드 권장값)
+timestep_sampling = "truncated_logit_normal"
+logit_mean = -1.09
+logit_std = 0.95
+discrete_flow_shift = 1.0
+
+[memory]
+# 32GB: bf16 DiT + 텍스트 인코더 출력 캐시면 학습 중 약 20GB
+# VRAM을 더 아끼거나 조금 더 빠르게 하려면 convrot_int8 = true (triton 사용, 이미지 차이 PSNR 약 27dB)
+mixed_precision = "bf16"
+gradient_checkpointing = true
+cache_latents = true
+cache_latents_to_disk = true
+cache_text_encoder_outputs = true
+cache_text_encoder_outputs_to_disk = true
+convrot_int8 = true
+compile = true
+
+[slider]
+slider = false
+slider_pair_dir = "D:/AI/training/source/#test/thigh_gap/slider/pair"
+
+[masked]
+masked_loss = false
+
+[dop]
+dop = false
+dop_trigger = "meixing"
+
+[caption]
+caption_shuffle = true
+# caption_shuffle_keep = "s_kotaro,samejima_aki,kyutei_rinko,watase_mayumi,mihune_kumi"
+# caption_shuffle_style = "adachi_style"
+caption_shuffle_general = "meixing"
+
+[triggers]
+# trigger_style = "adachi_style"
+trigger_general = "meixing"

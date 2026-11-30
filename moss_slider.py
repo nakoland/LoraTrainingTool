@@ -9,6 +9,8 @@
 #     D = f0(x−ₜ) − f0(x+ₜ) + (x− − x+),  목표(+1) = f0(x+ₜ) + s·D,  목표(−1) = f0(x−ₜ) − s·D   (s = slider_pair_scale)
 #     → 깨끗한 그림 추정이 원본보다 s·(x+ − x−) 만큼 옮겨 간다(노이즈가 많을수록 그대로, 적으면 원본이 이미 알아 0 에 가까움).
 #     원본이 그 그림들에서 틀리는 공통 부분(얼굴·화풍)은 D 에서 빠진다. 원본 순전파가 2번(기울기 없음) 더 든다.
+#   s 는 세기를 거의 정하지 못한다: Muon·AdamW 가 기울기 크기를 정규화해 한 스텝의 이동량은 학습률이 정한다
+#     (2026-11-15 실측 s 0.5/1/2 → ‖ΔW‖ 6.33/6.73/7.18, 같은 학습률·스텝). 배율 1 의 효과를 키우려면 학습률·스텝.
 #   recon(예전 방식): 각 그림을 그대로 복원(목표 = ε − x). 공통 오차까지 배워 얼굴·질감이 바뀌고 그림이 무너질 수 있다.
 #   마스크(slider_pair_mask): 마스크 밖을 기준 그림으로 채워 바꾸려는 곳만 다르게 만든다(slider_pairs.py 머리 주석).
 #   쌍 폴더 하나의 그림을 이름순으로 2장씩 묶는다: (1,2) (3,4) …, 앞 그림이 −(원본 → 바뀐 그림 순, slider_pair_first="pos" 면 앞이 +). prepare_pair_args 가 학습 전에 묶음 그림([+ | −])과 데이터셋 설정을 만들어 dataset_config 를 바꾼다(slider_pairs.py).
@@ -46,11 +48,22 @@ def add_slider_arguments(parser):
     parser.add_argument("--slider_no_normalize", action="store_true", help="목표를 중립 예측의 평균·표준편차로 맞추지 않음")
     parser.add_argument("--slider_pair_dir", type=str, default=None, help="그림 쌍: 쌍 폴더 (이름순으로 2장씩 묶음: (1,2) (3,4) ...)")
     parser.add_argument("--slider_pair_first", type=str, default="neg", choices=["pos", "neg"], help="그림 쌍: 묶음의 앞 그림 방향 (pos: 앞이 +, neg: 앞이 −)")
-    parser.add_argument("--slider_pair_loss", type=str, default="diff", choices=["diff", "cross", "recon"],
+    parser.add_argument("--slider_pair_loss", type=str, default="diff", choices=["diff", "cross", "recon", "wrecon"],
                         help="그림 쌍: diff = 원본 예측과의 차이만 학습(ADDifT 식), cross = 반대쪽 그림에서 출발해 이쪽으로 옮기기"
-                             "(구도를 바꾸는 속성용), recon = 각 그림을 그대로 복원(예전 방식)")
-    parser.add_argument("--slider_pair_scale", type=float, default=0.5,
-                        help="그림 쌍(diff): 배율 1 에서 옮길 양. 기본 0.5 = 배율 2 에서 쌍의 차이 하나(−2~2 슬라이더), 1 = 배율 1 에서 차이 하나")
+                             "(구도를 바꾸는 속성용), recon = 각 그림을 그대로 복원(예전 방식), wrecon = 각 그림을 복원하되 두 그림이 "
+                             "다른 곳에 가중(Fizgig·Krea 2 방식)")
+    parser.add_argument("--slider_pair_diff_weight", type=float, default=1.0,
+                        help="wrecon: 0 = 일반 복원, 1 = 두 그림이 다른 곳에 집중(토큰별 |x+ − x−| ÷ 평균, 최대 8배)")
+    parser.add_argument("--slider_pair_hold", type=float, default=0.0,
+                        help="그림 쌍 각자 복원(recon·wrecon): 두 그림이 같은 곳은 원본(LoRA 0) 예측에 붙잡아 둔다(0 = 끔, 1 = 권장 시작값). "
+                             "차이 가중 1 은 같은 곳의 가중이 0 이라 그곳에서 LoRA 가 무엇을 해도 벌이 없다(머리·배경까지 퍼짐). "
+                             "토큰별 유지 정도 k = clamp(1 − |x+ − x−| ÷ 평균, 0, 1), 가중 = 이 값 × k. 원본 예측 2번이 더 든다")
+    parser.add_argument("--slider_pair_noise", type=str, default="same", choices=["same", "separate"],
+                        help="그림 쌍 각자 복원(recon·wrecon): same = 두 그림에 같은 노이즈·σ(Concept Sliders 논문·ai-toolkit), "
+                             "separate = 그림마다 따로(Fizgig). diff·cross 는 늘 같은 노이즈")
+    parser.add_argument("--slider_pair_scale", type=float, default=1.0,
+                        help="그림 쌍(diff·cross): 배율 1 에서 옮길 양(1 = 쌍의 차이 하나). Muon·AdamW 는 기울기 크기를 정규화하므로 "
+                             "이 값을 키워도 학습되는 변화량은 거의 그대로다(0.5/1/2 → ‖ΔW‖ 6.33/6.73/7.18). 세기는 학습률·스텝이 정한다")
     parser.add_argument("--slider_pair_center", action="store_true",
                         help="그림 쌍(diff): 두 그림이 다른 곳 안에서 차이의 채널별 평균을 뺀다. 바뀐 곳을 통째로 밝게(배경처럼) 만드는 "
                              "성분을 없애고 윤곽 이동만 남긴다(다리 사이를 지우는 대신 옮기게)")
@@ -254,13 +267,13 @@ class SliderMixin:
         embeds, mask = text_encoder_conds[:2]
         embeds, mask = embeds.to(accelerator.device, dtype=weight_dtype), mask.to(accelerator.device)
 
-        def run(x, grad=is_train):
+        def run(x, grad=is_train, ts=None):
             e = embeds
             if grad and args.gradient_checkpointing:
                 x = x.detach().requires_grad_(True)
                 e = embeds.detach().clone().requires_grad_(True)
             with torch.set_grad_enabled(grad), accelerator.autocast():
-                return unet(x, timesteps, e, mask)
+                return unet(x, timesteps if ts is None else ts, e, mask)
 
         if args.slider_pair_loss == "cross":
             # +1 은 − 그림(x−)의 노이즈 입력을 받아 예측을 x+ 쪽으로, −1 은 x+ 입력을 받아 x− 쪽으로 옮긴다.
@@ -309,9 +322,50 @@ class SliderMixin:
             del base_pos, base_neg, edit
         else:
             target_pos, target_neg = (noise - pos).float(), noise - neg
+        # 각자 복원(recon·wrecon): slider_pair_noise = separate 면 − 쪽에 노이즈·σ 를 새로 뽑는다(Fizgig 는 극마다 따로,
+        # Concept Sliders 논문·ai-toolkit 은 같은 노이즈). diff·cross 는 같은 노이즈가 식의 전제라 늘 같음.
+        ts_neg, weighting_neg = None, weighting
+        if args.slider_pair_loss in ("recon", "wrecon") and getattr(args, "slider_pair_noise", "same") == "separate":
+            noise_neg = torch.randn_like(neg)
+            noisy_neg, ts_neg, sigmas_neg = self._noisy(args, noise_scheduler, neg, noise_neg, accelerator.device)
+            noisy_neg = noisy_neg.to(noisy_pos.dtype)
+            weighting_neg = flux_train_utils.compute_loss_weighting_for_sd3(args.weighting_scheme, sigmas_neg)
+            target_neg = noise_neg - neg
+
+        # wrecon: 토큰별 가중 = (1 − dw) + dw·(|x+ − x−| ÷ 그 그림의 평균, 최대 8), 평균 1 로 맞춤(두 그림이 같으면 1).
+        # Fizgig(moss_image/driver.py training_loss)의 그림 쌍 슬라이더 가중과 같은 식. 노이즈는 slider_pair_noise 를 따른다.
+        tok_w = None
+        if args.slider_pair_loss == "wrecon" and float(getattr(args, "slider_pair_diff_weight", 1.0)) > 0:
+            dw = float(args.slider_pair_diff_weight)
+            d = (pos - neg).float().abs().mean(dim=1, keepdim=True)
+            dm = d.mean(dim=(2, 3), keepdim=True)
+            r = (d / dm.clamp_min(1e-8)).clamp(max=8.0)
+            tok_w = (1.0 - dw) + dw * r
+            tok_w = tok_w / tok_w.mean(dim=(2, 3), keepdim=True).clamp_min(1e-8)
+            tok_w = torch.where(dm <= 1e-6, torch.ones_like(tok_w), tok_w)
+
+        # 붙잡기(hold, 2026-11-17): 두 그림이 같은 곳은 원본(LoRA 0) 예측을 목표로 한다. 가중 w 의 복원 목표 t 와 가중 h 의
+        # 원본 예측 b 를 함께 맞추는 것은 w(p − t)² + h(p − b)² = (w + h)(p − (w·t + h·b)/(w + h))² + 상수 이므로,
+        # 목표를 섞고 가중을 w + h 로 바꾸면 아래의 한 목표·√가중 방식 그대로 된다.
+        hold = float(getattr(args, "slider_pair_hold", 0.0) or 0.0)
+        if hold > 0 and args.slider_pair_loss in ("recon", "wrecon"):
+            d = (pos - neg).float().abs().mean(dim=1, keepdim=True)
+            keep = (1.0 - d / d.mean(dim=(2, 3), keepdim=True).clamp_min(1e-8)).clamp(0.0, 1.0)  # 같은 곳 1, 평균 이상 다른 곳 0
+            h = hold * keep
+            w = tok_w if tok_w is not None else torch.ones_like(h)
+            net.set_multiplier(0.0)
+            with torch.no_grad():
+                base_pos = run(noisy_pos, False).float()
+                base_neg = run(noisy_neg, False, ts=ts_neg).float()
+            target_pos = (w * target_pos.float() + h * base_pos) / (w + h)
+            target_neg = (w * target_neg.float() + h * base_neg) / (w + h)
+            tok_w = w + h
+            del base_pos, base_neg
 
         net.set_multiplier(1.0)
         loss_pos = torch.nn.functional.mse_loss(run(noisy_pos).float(), target_pos, reduction="none")
+        if tok_w is not None:
+            loss_pos = loss_pos * tok_w
         if weighting is not None:
             loss_pos = loss_pos * weighting
         loss_pos = loss_pos.mean()
@@ -319,7 +373,12 @@ class SliderMixin:
             accelerator.backward(loss_pos)  # 배율을 바꾸기 전에 (체크포인팅이 역전파 때 순전파를 다시 한다)
         self._slider_pos_loss = loss_pos.detach()
         net.set_multiplier(-1.0)
-        return run(noisy_neg), target_neg, timesteps, weighting
+        pred_neg = run(noisy_neg, ts=ts_neg)
+        ts_out = timesteps if ts_neg is None else ts_neg
+        if tok_w is not None:  # 학습 루프의 MSE 가 가중 MSE 가 되도록 √w 를 양쪽에 곱한다: (√w·p − √w·t)² = w·(p − t)²
+            sw = tok_w.sqrt()
+            return pred_neg * sw.to(pred_neg.dtype), target_neg.float() * sw, ts_out, weighting_neg
+        return pred_neg, target_neg, ts_out, weighting_neg
 
     def get_noise_pred_and_target(
         self, args, accelerator, noise_scheduler, latents, batch, text_encoder_conds, unet, network, weight_dtype, train_unet,
@@ -457,6 +516,9 @@ class SliderMixin:
             metadata["ss_slider_pair_first"] = args.slider_pair_first
             metadata["ss_slider_pair_loss"] = args.slider_pair_loss
             metadata["ss_slider_pair_scale"] = args.slider_pair_scale
+            metadata["ss_slider_pair_noise"] = getattr(args, "slider_pair_noise", "same")
+            metadata["ss_slider_pair_diff_weight"] = getattr(args, "slider_pair_diff_weight", 1.0)
+            metadata["ss_slider_pair_hold"] = getattr(args, "slider_pair_hold", 0.0)
             metadata["ss_slider_pair_center"] = str(bool(getattr(args, "slider_pair_center", False)))
             metadata["ss_slider_pair_mask"] = (args.slider_pair_mask if args.slider_pair_mask == "off" else
                                                f"{args.slider_pair_mask},keep={args.slider_pair_mask_keep},"

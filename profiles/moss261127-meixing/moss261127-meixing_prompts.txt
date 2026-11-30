@@ -1,0 +1,1 @@
+karera, portrait, 1girl, solo, bare shoulders, yellow background, close-up, green hair, simple background, red skin, looking at viewer, pink skin, looking back, eyes visible through hair, looking to the side, short hair, demon horns, heart, parted lips, pointy ears --w 1024 --h 1024 --s 30 --d 42

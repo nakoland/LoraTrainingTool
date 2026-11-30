@@ -55,3 +55,13 @@ cache_latents_to_disk = true
 cache_text_encoder_outputs = true
 cache_text_encoder_outputs_to_disk = true
 convrot_int8 = true
+
+[slider]
+slider = false
+slider_pair_dir = "D:/AI/training/source/#test/thigh_gap/slider/pair"
+
+[masked]
+masked_loss = true
+
+[dop]
+dop = true

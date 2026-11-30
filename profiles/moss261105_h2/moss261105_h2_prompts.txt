@@ -1,2 +1,1 @@
-adachi_style, amamiya_hikari, upper body, solo, parted lips, medium hair, 1girl, looking at viewer, crossed arms, monochrome, nude, collarbone, covering breasts, medium breasts, halftone, navel, cleavage, greyscale --w 1024 --h 1024 --s 30 --d 42
-adachi_style, koga_haruka, red bow, brown hair, simple background, blue jacket, blue eyes, short hair, white shirt, red bowtie, white background, blazer, school uniform, solo, smile, parted lips, collared shirt, upper body, 1girl --w 1024 --h 1024 --s 30 --d 42
+adachi_style, koga_haruka, short hair, open coat, looking at viewer, outdoors, long sleeves, tree, ocean, monochrome, one-piece swimsuit, 1girl, long coat, hands in pockets, swimsuit under clothes, standing, solo, cowboy shot, greyscale --w 1024 --h 1024 --s 30 --d 42

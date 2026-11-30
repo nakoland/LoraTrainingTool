@@ -1,0 +1,1 @@
+isaku_style, 1boy, 1girl, solo, brown hair, short hair, school uniform, white shirt, collared shirt, short sleeves, red necktie, blue pants, looking down, all fours, kneeling, wooden floor, indoors, head down --w 1024 --h 1024 --s 30 --d 42
