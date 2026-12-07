@@ -133,6 +133,47 @@ def _cache_path(output_name):
     return os.path.join(CACHE_ROOT, f"{output_name or 'default'}.pt")
 
 
+def encode_cached(args, accelerator, text_encoders, texts, path, label):
+    """캡션들의 텍스트 인코딩 {글: [L, C] bf16 CPU}. path 에 기억해 두고 없는 것만 인코딩한다(moss_prior 도 씀)."""
+    import torch
+    from library import strategy_base
+    from library.device_utils import clean_memory_on_device
+    key = _te_key(args)
+    store = {}
+    try:
+        saved = torch.load(path, map_location="cpu", weights_only=True)
+        if saved.get("key") == key:
+            store = saved.get("items", {})
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        print(f"{label}: 기억해 둔 인코딩을 읽지 못해 다시 만듭니다 ({type(e).__name__}: {e})", flush=True)
+    missing = sorted(t for t in texts if t not in store)
+    if missing:
+        te = text_encoders[0]
+        org = next(te.parameters()).device
+        print(f"{label}: 바꾼 캡션 {len(missing)}개를 인코딩합니다", flush=True)
+        tok = strategy_base.TokenizeStrategy.get_strategy()
+        enc = strategy_base.TextEncodingStrategy.get_strategy()
+        te.to(accelerator.device)
+        try:
+            with torch.no_grad():
+                for i in range(0, len(missing), 8):
+                    chunk = missing[i:i + 8]
+                    emb, mask = enc.encode_tokens(tok, [te], tok.tokenize(chunk))
+                    for j, text in enumerate(chunk):
+                        n = int(mask[j].sum().item())
+                        store[text] = emb[j, :n].to(torch.bfloat16).cpu()
+        finally:
+            te.to(org)
+            clean_memory_on_device(accelerator.device)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        torch.save({"key": key, "items": {t: store[t] for t in texts}}, tmp)
+        os.replace(tmp, path)
+    return {t: store[t] for t in texts}
+
+
 class DopMixin:
     """moss_train 의 일반 LoRA 트레이너에 섞는다(ExtrasMixin 보다 앞)."""
 
@@ -154,9 +195,6 @@ class DopMixin:
             self._dop_prepare(args, accelerator, text_encoders, dataset)
 
     def _dop_prepare(self, args, accelerator, text_encoders, dataset):
-        import torch
-        from library import strategy_base
-        from library.device_utils import clean_memory_on_device
         need, images, hit = {}, 0, 0
         for ds in dataset.datasets:
             d = getattr(ds, "dreambooth_dataset_delegate", ds)  # 마스크 학습(ControlNet 데이터셋)이면 안쪽 데이터셋
@@ -172,41 +210,7 @@ class DopMixin:
                 hit += got
         if not need:
             raise RuntimeError(f"dop: 그림 {images}장의 캡션에 트리거({args.dop_trigger})가 하나도 없습니다")
-        path = _cache_path(args.output_name)
-        key = _te_key(args)
-        store = {}
-        try:
-            saved = torch.load(path, map_location="cpu", weights_only=True)
-            if saved.get("key") == key:
-                store = saved.get("items", {})
-        except FileNotFoundError:
-            pass
-        except Exception as e:
-            print(f"dop: 기억해 둔 인코딩을 읽지 못해 다시 만듭니다 ({type(e).__name__}: {e})", flush=True)
-        missing = sorted({dc for dc in need.values() if dc not in store})
-        if missing:
-            te = text_encoders[0]
-            org = next(te.parameters()).device
-            print(f"dop: 트리거를 뺀 캡션 {len(missing)}개를 인코딩합니다", flush=True)
-            tok = strategy_base.TokenizeStrategy.get_strategy()
-            enc = strategy_base.TextEncodingStrategy.get_strategy()
-            te.to(accelerator.device)
-            try:
-                with torch.no_grad():
-                    for i in range(0, len(missing), 8):
-                        chunk = missing[i:i + 8]
-                        emb, mask = enc.encode_tokens(tok, [te], tok.tokenize(chunk))
-                        for j, text in enumerate(chunk):
-                            n = int(mask[j].sum().item())
-                            store[text] = emb[j, :n].to(torch.bfloat16).cpu()
-            finally:
-                te.to(org)
-                clean_memory_on_device(accelerator.device)
-            os.makedirs(CACHE_ROOT, exist_ok=True)
-            keep = {dc: store[dc] for dc in set(need.values())}
-            tmp = path + ".tmp"
-            torch.save({"key": key, "items": keep}, tmp)
-            os.replace(tmp, path)
+        store = encode_cached(args, accelerator, text_encoders, set(need.values()), _cache_path(args.output_name), "dop")
         self._dop_cond = {c: store[dc] for c, dc in need.items()}
         ex_c, ex_d = next(iter(need.items()))
         print(f"dop: 트리거가 든 그림 {hit}/{images}장(나머지는 DOP 없이 학습). 예: '{ex_c[:120]}' → '{ex_d[:120]}'", flush=True)

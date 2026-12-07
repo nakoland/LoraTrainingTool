@@ -67,6 +67,3 @@ masked_loss = false
 [dop]
 dop = true
 dop_trigger = "fmmi"
-
-[caption]
-caption_shuffle = true

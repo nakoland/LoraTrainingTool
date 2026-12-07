@@ -1,0 +1,2 @@
+damhwarin, comic, monochrome, greyscale, 1girl, solo, very long hair, pubic hair, breasts, bottomless, breastplate, light particles, facing away, floating hair, head back, sword --w 1024 --h 1024 --s 30 --d 42
+damhwarin, 1girl, solo, blue hair, long hair, blue eyes, medium breasts, eastern dragon, arm tattoo, back tattoo, red eyeshadow, sideboob, backless dress, belt, purple dress, no bra, looking at viewer, looking back, closed mouth, floating hair, armpits, back, arms up, holding sword, simple background, white background, sheath --w 1024 --h 1024 --s 30 --d 42

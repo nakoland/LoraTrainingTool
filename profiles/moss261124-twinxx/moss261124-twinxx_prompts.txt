@@ -1,1 +1,4 @@
-isaku_style, 1boy, 1girl, solo, brown hair, short hair, school uniform, white shirt, collared shirt, short sleeves, red necktie, blue pants, looking down, all fours, kneeling, wooden floor, indoors, head down --w 1024 --h 1024 --s 30 --d 42
+injuu, ama_ai, leg warmers, blue skirt, solo, microskirt, abstract background, black obi, hagoromo, 1girl, sash, bow (weapon) --w 1024 --h 1024 --s 30 --d 42
+injuu, ama_ai, ama_mai, blue skirt, microskirt, armpits, abstract background, leg warmers, brown hair, 2girls, sash, open mouth, red gloves, short hair, black obi, pelvic curtain, hagoromo, red obi, fingerless gloves, japanese clothes, high ponytail --w 1024 --h 1024 --s 30 --d 42
+injuu, 1girl, pussy, close-up, nude, solo, underwater, cleft of venus, eel, lower body --w 1024 --h 1024 --s 30 --d 42
+injuu, kama, ama_ai, top-down bottom-up, 1boy, smile, blonde hair, legs up, forehead mark, 1girl, male focus, ankle grab, leg warmers, nude, on back, long hair, solo --w 1024 --h 1024 --s 30 --d 42

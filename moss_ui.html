@@ -159,6 +159,14 @@ body.slider-mode [data-row="c_clean_share"], body.slider-mode [data-clean]:not([
 .me-pvbar { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
 .me-pvbar b { white-space: nowrap; color: var(--text-primary); font-weight: 600; }
 #mePv { display: block; max-width: 100%; max-height: calc(100vh - 390px); margin: 0 auto; }
+/* 학습 폴더 마스크 그리기의 미리보기: 기본은 오른쪽의 좁은 세로 띠로 접음 */
+.me-pvtab { display: none; }
+.me-split.me-folded { grid-template-columns: minmax(0, 1fr) 30px; align-items: stretch; }
+.me-split.me-folded .me-pv { padding: 0; display: flex; }
+.me-split.me-folded .me-pv > :not(.me-pvtab), .me-split.me-folded #mePv { display: none; }
+.me-split.me-folded .me-pvtab { display: block; flex: 1; writing-mode: vertical-rl; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; padding: 10px 0; }
+.me-split.me-folded .me-pvtab:hover { color: var(--text-primary); }
+@media (max-width: 1100px) { .me-split.me-folded { grid-template-columns: 1fr; } .me-split.me-folded .me-pvtab { writing-mode: horizontal-tb; padding: 6px 0; } }
 .pp-modes .btn.on { border-color: var(--accent); color: var(--text-primary); }
 .pp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pp-two figure, .pp-one figure { margin: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
@@ -396,7 +404,8 @@ details.fold-changed > summary::after { content: "●"; color: var(--warn); font
 .pv-card .pv-vaewrap img { position: relative; height: 100%; min-height: 0; }
 .mk-res > summary { padding: 8px 12px; cursor: pointer; font-size: 12.5px; }
 .mk-res > summary .sub { margin-left: 8px; color: var(--text-muted); font-size: 11.5px; font-weight: 400; }
-.mk-resbar { display: flex; gap: 6px; padding: 6px 12px; border-top: 1px solid var(--line); }
+.mk-resbar { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-top: 1px solid var(--line); }
+.mk-help { flex: 1 1 auto; font-size: 11.5px; color: var(--text-muted); }
 .mk-card { flex: none; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-2); }
 .mk-tabs { display: flex; border-bottom: 1px solid var(--line); }
 .mk-tabs button { flex: 1; padding: 6px 8px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-secondary); font-size: 12.5px; cursor: pointer; }
@@ -423,6 +432,7 @@ details.fold-changed > summary::after { content: "●"; color: var(--warn); font
 .ggroup b { color: var(--text-primary); }
 .ggroup .grow { flex: 1; }
 .vtile { position: relative; user-select: none; }
+.vtile .mk-ov { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .vtile.picked { outline: 2px solid #d9a21b; outline-offset: -2px; }
 .vtile.picked.on { outline-color: var(--accent); box-shadow: 0 0 0 2px #d9a21b; }
 .vtile .mark { position: absolute; top: 3px; right: 3px; font-size: 10px; padding: 0 4px; border-radius: 4px; background: var(--warn); color: #000; }
@@ -439,7 +449,8 @@ details.fold-changed > summary::after { content: "●"; color: var(--warn); font
 .mk-res .ch .sub { font-weight: 400; }
 .mk-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; background: #0b0b0a; }
 .mk-fig { margin: 0; padding: 6px; min-width: 0; display: flex; flex-direction: column; gap: 4px; background: none; border: 0; color: inherit; text-align: left; font: inherit; }
-button.mk-fig { cursor: zoom-in; }
+button.mk-fig { cursor: crosshair; border-radius: 5px; }
+button.mk-fig:hover { background: var(--surface-2); }
 .mk-fig .fc { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--text-primary); }
 .mk-fig .fc span { color: var(--text-muted); font-size: 11px; }
 .mk-fig img, .mk-fig canvas, .mk-none { display: block; width: 100%; height: 46vh; min-height: 200px; object-fit: contain; }
@@ -499,7 +510,7 @@ button.mk-fig { cursor: zoom-in; }
 .spinbtns button { flex: 1; min-height: 0; padding: 0; border: 0; border-radius: 2px; display: flex; align-items: center; justify-content: center; background: var(--surface-3); color: var(--text-secondary); }
 .spinbtns button:hover { background: #45453f; color: var(--text-primary); }
 .spinbtns button:active { background: var(--accent); color: var(--accent-ink); }
-.lrslider { position: relative; flex: 1; min-width: 140px; max-width: 380px; padding-bottom: 16px; margin-left: 6px; }
+.lrslider { position: relative; flex: 1; min-width: 90px; max-width: 380px; padding-bottom: 16px; margin-left: 6px; }
 .lrslider input[type=range] { display: block; width: 100%; margin: 0; accent-color: var(--accent); }
 .lrslider .ticks button { position: absolute; bottom: 0; transform: translateX(-50%); background: none; border: 0; padding: 0; color: var(--text-muted); font: 11px var(--mono); }
 .lrslider .ticks button::before { content: ""; position: absolute; left: 50%; top: -5px; width: 1px; height: 4px; background: var(--text-muted); }
@@ -590,6 +601,8 @@ button.mk-fig { cursor: zoom-in; }
 .mx { display: grid; gap: 6px; padding: 6px 12px 10px; width: max-content; }
 .mx .mh { position: sticky; top: 0; z-index: 2; background: var(--surface-1); font-size: 11.5px; color: var(--text-muted); text-align: center; padding: 3px 0 1px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mx .mh.latest { color: var(--good); font-weight: 700; }
+.mx .mh { white-space: normal; }
+.ep-loss { margin-left: 5px; font-weight: 400; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .mx .mh.corner { text-align: left; left: 0; z-index: 3; }
 .mx .mr { position: sticky; left: 0; z-index: 1; background: var(--surface-1); padding-right: 10px; font-size: 12px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .mx .mr .txt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
@@ -1317,17 +1330,19 @@ const CFG_GROUPS = [
     { k: "network_args", adv: "고급", l: "네트워크 인자", t: "lines", h: "예) exclude_patterns=['.*ffn.*']  /  train_text_embedder=True" },
     { k: "network_weights", adv: "고급", l: "이어서 학습할 LoRA", t: "file", h: "기존 LoRA 가중치에서 시작 (선택)" },
     { k: "seed", adv: "고급", l: "시드", t: "int", spin: { min: 0 } },
-    { k: "lora_ema_decay", l: "EMA (가중치 평균)", t: "num", d: "0", short: true, h: "0 보다 크면 스텝마다 LoRA 가중치의 이동 평균을 만들고, 저장하는 LoRA 파일에 평균을 씁니다(학습은 원래 가중치로 계속). Fizgig 의 MOSS 기본값은 0.98(최근 약 50스텝 평균). 고정 학습률에서 흔들림을 줄이는 용도이고, cosine 처럼 끝에서 학습률이 0 에 가까워지면 효과가 작습니다. 이어하기 상태에는 평균이 남지 않습니다." },
+    { k: "lora_ema_decay", l: "EMA (가중치 평균)", t: "num", d: "0.98", short: true, h: "0 보다 크면 스텝마다 LoRA 가중치의 이동 평균을 만들고, 저장하는 LoRA 파일에 평균을 씁니다(학습은 원래 가중치로 계속). 기본값은 Fizgig 의 MOSS 값과 같은 0.98(최근 약 50스텝 평균)이고, 끄려면 0 을 넣습니다. 고정 학습률에서 흔들림을 줄이는 용도이고, cosine 처럼 끝에서 학습률이 0 에 가까워지면 효과가 작습니다. 이어하기 상태에는 평균이 남지 않습니다." },
     { k: "clean_share", l: CLEAN_SHARE_LABEL, t: "text", short: true, h: CLEAN_SHARE_HELP },
   ]},
   { id: "triggers", title: "트리거 설정", tab: "train", items: [
     { k: "trigger_style", l: "스타일 트리거", t: "tags", pick: true },
     { k: "trigger_general", l: "일반 트리거", t: "tags", pick: true },
   ]},
-  { id: "masked", title: "마스크 학습", tab: "train", fold: true, help: "그림에서 학습할 부분만 마스크로 정합니다. 데이터셋 탭의 폴더마다 '마스크 폴더'에 그림과 같은 이름의 흑백 그림을 두세요(흰색 = 학습할 곳). 일반 LoRA 용이고 슬라이더에는 쓰지 않습니다.", items: [
+  { id: "masked", title: "마스크 학습", tab: "train", fold: true, help: "그림에서 학습할 부분만 마스크로 정합니다. 이미지 처리 탭에서 브러시로 칠한 곳이 '마스크 밖'(학습에서 빠짐, .msk 의 검은색)이고 칠하지 않은 곳을 배웁니다. 예: 얼굴을 칠하면 마스크 밖은 얼굴입니다. '마스크 학습'만 켜면 칠한 곳은 학습 신호가 없어 LoRA 에 따라 바뀔 수 있고, '마스크 밖 원본 유지'까지 켜면 칠한 곳이 원본 모델을 따르게 학습합니다. 일반 LoRA 용이고 슬라이더에는 쓰지 않습니다.", items: [
     { k: "masked_loss", l: "마스크 학습", t: "bool", h: "켜면 마스크 밖(검은 곳)의 오차를 학습에 쓰지 않습니다. 마스크는 그림 옆의 같은 이름 .msk(a.png → a.msk)이고 이미지 처리 탭에서 직접 그리거나 자동으로 만듭니다. 마스크가 없는 그림은 그림 전체를 배우고, 끄면 마스크가 있어도 쓰지 않습니다(학습 직전에 .mask_fill 에 학습용 마스크 폴더를 만듦)." },
     { k: "transparent_mask", l: "투명한 곳은 배우지 않음", t: "bool", on: "on", off: "off", h: "배경이 투명한 PNG 는 sd-scripts 가 투명도를 버리고 읽어, 투명한 곳 밑에 남은 픽셀(지우개로 지운 원래 배경·흰 얼룩)까지 학습합니다. 켜면(기본) 그림의 투명도를 마스크로 써서 투명한 곳은 학습하지 않습니다 — 투명 배경 그림이 있으면 '마스크 학습'이 꺼져 있어도 이 마스크만으로 마스크 학습을 켜고(그때 .msk 는 쓰지 않음), 마스크 학습이 켜져 있으면 .msk 에 투명도를 곱합니다. 반투명 가장자리는 그 값만큼만 배웁니다. 투명 배경이 아닌 그림은 바뀌지 않습니다." },
-    { k: "masked_prior_weight", l: "마스크 밖 원본 유지", t: "num", d: "0", short: true, h: "0 보다 크면 마스크 밖은 LoRA 를 끈 원본 모델의 예측을 따르게 학습합니다(OneTrainer·Fizgig 의 masked prior preservation). 배경과 모델의 원래 화풍을 지킵니다. 1 = 마스크 안과 같은 무게, Fizgig 권장 범위 0.5~1. 스텝마다 원본 예측을 한 번 더 구해 느려집니다. 켜면 마스크 학습도 켜집니다." },
+    { k: "masked_prior_weight", l: "마스크 밖 원본 유지", t: "num", d: "0", short: true, spin: { min: 0, step: 0.1 }, snapSlider: { min: 0, max: 1, step: 0.1, snap: 0.08, points: [0, 0.5, 1] }, h: "슬라이드바는 0~1 을 0.1 단위로 움직이고 0, 0.5, 1 근처에서 달라붙습니다(1 보다 큰 값은 칸에 직접 입력). 0 보다 크면 마스크 밖(브러시로 칠한 곳)은 LoRA 를 끈 원본 모델의 예측을 따르게 학습합니다(OneTrainer·Fizgig 의 masked prior preservation). 지키고 싶은 곳을 칠하세요(배경, 모자이크 부분 등). 투명 배경 그림의 투명한 곳도 마스크 밖입니다. 1 =마스크 안과 같은 무게, Fizgig 권장 범위 0.5~1. 스텝마다 원본 예측을 한 번 더 구해 느려집니다. 켜면 마스크 학습도 켜집니다." },
+    { k: "masked_prior_drop", l: "원본 예측에서 캡션 빼기", t: "bool", h: "마스크 밖 원본 유지가 0 보다 클 때만 씁니다. 원본 모델의 예측을 구할 때에만 아래 태그를 캡션에서 빼서, 원본 모델이 모자이크 같은 것을 그리라는 말을 듣지 않게 합니다. 학습하는 캡션은 그대로입니다. TE 출력 캐시와 'DiT 만 학습'이 필요합니다. 노이즈 입력에는 원래 그림이 남아 있어 노이즈가 적은 스텝에서는 효과가 작습니다." },
+    { k: "masked_prior_drop_tags", l: "뺄 캡션", t: "tags", ac: true, d: "mosaic censoring, censored", fill: true, h: "태그를 입력하면 자동완성이 나옵니다(↑↓ 고르기, Enter·Tab 넣기, Esc 닫기). 학습 캡션에 있는 태그가 그림 수와 함께 먼저 나옵니다(저장된 데이터셋 기준). 태그 전체가 같아야 뺍니다(대소문자·밑줄 무시). 예: censored 는 'bar censor' 같은 다른 태그를 건드리지 않습니다." },
   ]},
   { id: "dop", title: "트리거 없을 때 원래대로 (DOP)", tab: "train", fold: true, help: "트리거 단어를 뺀 캡션으로 같은 그림을 한 번 더 학습하고, 그때는 LoRA 를 끈 원래 모델의 그림을 목표로 합니다(Ostris AI-Toolkit·Fizgig 의 DOP). 트리거 없이 쓴 프롬프트에 캐릭터·화풍이 번지는 것을 줄입니다. 켜면 배치는 1 로 학습하고(설정값은 쓰지 않음), TE 출력 캐시와 'DiT 만 학습'이 필요합니다. 일반 LoRA 용이고 슬라이더에는 쓰지 않습니다. Fizgig 기록으로는 학습 시간이 약 1.5배입니다.", items: [
     { k: "dop", l: "DOP 사용", t: "bool", h: "켜면 트리거가 든 그림마다 정한 스텝 간격으로 트리거를 뺀 캡션의 학습을 더합니다. 트리거가 없는 그림은 평소처럼 학습합니다." },
@@ -1607,7 +1622,7 @@ function toast(msg, err, anchor) {
 function toEdit(f, v) {
   if (f.t === "bool" && f.on) return v === undefined || v === f.on;  // 문자열 설정을 스위치로 다룬다. 키가 없으면 켜짐
   if (f.t === "bool") return !!v;
-  if (f.t === "tags") return v == null ? null : trSplit(v).join(", ");
+  if (f.t === "tags") return v == null ? (f.fill ? f.d : null) : trSplit(v).join(", ");  // fill: 키가 없으면 기본값을 보여 준다
   if (f.t === "select" && f.required) return String(v || f.d);
   if (f.t === "lines") return Array.isArray(v) ? v.join("\n") : (v ?? "");
   if (f.t === "reso") return Array.isArray(v) ? v.join(",") : (v ?? "") + "";
@@ -1653,6 +1668,38 @@ function lrSliderHtml(val) {
   const ticks = LR_SLIDER.points.map(x => { const p = (x - min) / (max - min); return `<button type="button" tabindex="-1" data-lrpoint="${x}" style="left:calc(${p * 100}% + ${(0.5 - p) * 16}px)">${Number(`1e${x}`)}</button>`; }).join("");
   return `<span class="lrslider"><input type="range" data-lrslider min="${min}" max="${max}" step="0.01" value="${lrSliderPos(val)}"><span class="ticks">${ticks}</span></span>`;
 }
+// 0.1 같은 단위로 움직이고 points 근처에서 달라붙는 슬라이드바(f.snapSlider). 값은 옆 글 칸에 있고 손잡이는 그 값을 따라간다.
+// range 의 step 을 0.01 로 두고 직접 반올림해야 달라붙는 구간을 단위(0.1)보다 좁게 잡아 모든 값을 고를 수 있다
+const snapPos = (c, v) => { const x = parseFloat(v); return isFinite(x) ? Math.min(c.max, Math.max(c.min, x)) : c.min; };
+function snapValue(c, x) {
+  const near = c.points.find(p => Math.abs(x - p) <= c.snap + 1e-9);
+  return near ?? +(Math.round(x / c.step) * c.step).toFixed(6);
+}
+function snapSliderHtml(f, id, val) {
+  const c = f.snapSlider;
+  const ticks = c.points.map(x => { const p = (x - c.min) / (c.max - c.min); return `<button type="button" tabindex="-1" data-snappoint="${x}" data-snapfor="${id}" style="left:calc(${p * 100}% + ${(0.5 - p) * 16}px)">${x}</button>`; }).join("");
+  return `<span class="lrslider"><input type="range" data-snapslider="${id}" aria-label="${esc(f.l)}" min="${c.min}" max="${c.max}" step="0.01" value="${snapPos(c, val)}"><span class="ticks">${ticks}</span></span>`;
+}
+function onSnapSlider(el) {
+  const id = el.dataset.snapslider, v = snapValue(fieldById(id).f.snapSlider, +el.value);
+  el.value = v;
+  const input = document.getElementById(id);
+  if (input.value !== String(v)) setInput(input, v);
+}
+// 방향키는 0.01 이 아니라 한 단위씩(그대로 두면 달라붙는 구간에서 빠져나오지 못한다)
+function snapSliderKey(el, dir) {
+  const id = el.dataset.snapslider, c = fieldById(id).f.snapSlider, cur = snapPos(c, document.getElementById(id).value);
+  const v = +Math.min(c.max, Math.max(c.min, cur + dir * c.step)).toFixed(6);
+  el.value = v;
+  setInput(document.getElementById(id), v);
+}
+function syncSnapSliders() {
+  document.querySelectorAll("[data-snapslider]").forEach(s => {
+    const fx = fieldById(s.dataset.snapslider); if (!fx?.f) return;
+    const pos = snapPos(fx.f.snapSlider, fx.obj[fx.key]);
+    if (Math.abs(s.value - pos) > 1e-9) s.value = pos;
+  });
+}
 function tritonBadge(f) {
   if (!f.triton || !S.triton) return "";
   return S.triton.installed
@@ -1679,7 +1726,7 @@ function ctlHtml(f, id, val) {
   if (f.t === "lines") return `<textarea id="${id}" rows="2" placeholder="${esc(ph)}">${esc(val)}</textarea>`;
   const cls = (f.t === "int" || f.t === "num" || f.t === "pct" || f.t === "reso" || f.short) ? "num" : "";
   let html = `<input type="text" class="${cls}" id="${id}" value="${esc(val)}" placeholder="${esc(ph)}" spellcheck="false">`;
-  if (f.spin) return spinHtml(id, html) + (f.slider ? lrSliderHtml(val) : "");
+  if (f.spin) return spinHtml(id, html) + (f.slider ? lrSliderHtml(val) : "") + (f.snapSlider ? snapSliderHtml(f, id, val) : "");
   if (f.t === "file" || f.t === "dir") html += `<button class="btn small" data-browse="${id}" data-kind="${f.t}" title="찾아보기">…</button><span class="badge" data-pathbadge="${f.k}"></span>`;
   return html;
 }
@@ -2366,7 +2413,7 @@ const thumbUrl = p => `/api/thumb?path=${encodeURIComponent(p)}&iv=${IMGV}`;
 async function ensureGallery() {
   if (G.data || G.loading || !$("#gallery") || !$("#pane-output").classList.contains("on")) return;
   G.loading = true; renderGallery();
-  try { G.data = await api(`/api/dataset_images?config=${encodeURIComponent(S.configPath)}`); }
+  try { G.data = await fetchDatasetImages(); }
   catch (e) { G.data = { folders: [] }; toast(e.message, true); }
   G.loading = false; G.folder = 0; renderGallery();
 }
@@ -2420,7 +2467,7 @@ function pickGalleryImage(img) {
 // kind 자동 마스크 종류, am 자동 만들기 진행, amInfo 사람 찾기 모델·파이썬 확인, paint 오른쪽을 마스크 그리기로
 const V = { data: null, loading: false, folder: -1, filter: "", shown: GALLERY_PAGE, sel: null, plan: null, error: "", query: "", seq: 0,
   mtab: "set", view: "black", kind: "person", overwrite: false, am: null, amInfo: null, amTimer: 0, paint: false, procOpen: true, mver: 0, picked: new Set(), anchor: null,
-  vae: false, maskOpen: false, maskCardOpen: false, lowOnly: false, upScope: "all", upSize: 512, upCap: 1.5 };
+  vae: false, maskOpen: false, maskCardOpen: false, maskSaving: false, lowOnly: false, maskShow: true, ovSeq: 0, upScope: "all", upSize: 512, upCap: 1.5 };
 try { const s = JSON.parse(localStorage.getItem("moss_ui_mask") || "{}"); for (const k of ["mtab", "view", "kind"]) if (s[k]) V[k] = s[k]; } catch (e) {}
 try { const c = parseFloat(localStorage.getItem("moss_ui_upcap")); if (c >= 1 && c <= 4) V.upCap = c; } catch (e) {}
 if (V.view !== "tint") V.view = "black";  // 기본은 검게(2026-11-12 '어둡게'를 뺌, 예전에 기억한 값도 검게로)
@@ -2690,7 +2737,7 @@ const ME = { kind: null, p: null, w: 0, h: 0, m: null, bg: null, bgMode: "pos", 
   seq: 0, error: null, drawing: null, last: null, raf: 0, pvMode: "comp", pvTimer: 0 };
 const ME_UNDO = 30;
 function meStash() {
-  if (ME.p && ME.m && ME.dirty) ME.drafts[ME.p.pos] = { m: ME.m, w: ME.w, h: ME.h };
+  if (ME.p && ME.m && ME.dirty) ME.drafts[ME.p.pos] = { m: ME.m, w: ME.w, h: ME.h, mt: ME.p.img?.mtime };  // mt: 학습 폴더 그림의 수정 시각(바뀌면 버림)
   ME.p = null; ME.m = null; ME.bg = null; ME.undo = []; ME.dirty = false; ME.error = null; ME.seq++;
 }
 function meHtml(p) {
@@ -2710,7 +2757,7 @@ function meHtml(p) {
       ${p.mask ? `<button class="btn small" data-medel="1" title="${esc(p.mask)}">마스크 파일 삭제</button>` : ""}
       <button class="btn small primary" data-mesave="1">마스크 파일로 저장</button></div>
     <div class="me-rule">빨간 곳이 마스크(두 그림의 차이를 배울 곳)이다. 목표외에는 최대한 빼면서 그림을 자연스럽게 만들어야한다. 그게 불가능하면 제외하라</div>
-    <div class="me-note">왼쪽 버튼으로 칠하고 오른쪽 버튼으로 지웁니다. 마스크 밖은 '마스크 밖' 그림 픽셀로 채우고, 경계는 학습 때 부드럽게 섞입니다. 단축키 B·E·[ ]·Ctrl+Z. <span id="meStatus"></span></div>
+    <div class="me-note">왼쪽 버튼으로 칠하고 오른쪽 버튼으로 지웁니다. 한 점을 찍고 Shift+클릭하면 두 점 사이를 잇습니다. 마스크 밖은 '마스크 밖' 그림 픽셀로 채우고, 경계는 학습 때 부드럽게 섞입니다. 단축키 B·E·[ ]·Ctrl+Z. <span id="meStatus"></span></div>
     ${note}
     <div class="me-split">
       <div class="me-wrap" id="meWrap"><canvas id="meCv"></canvas><div class="me-cursor" id="meCursor"></div></div>
@@ -2790,7 +2837,7 @@ async function meLoadMask(side, seq = ME.seq) {
 async function meMount(p) {
   if (ME.p?.pos === p.pos && ME.m) { ME.p = p; meBind(); meDraw(); meStatus(); return; }
   if (ME.p?.pos === p.pos) return;  // 여는 중
-  ME.kind = "pair"; ME.p = p; ME.m = null; ME.undo = []; ME.dirty = false; ME.error = null;
+  ME.kind = "pair"; ME.p = p; ME.m = null; ME.undo = []; ME.last = null; ME.dirty = false; ME.error = null;
   const seq = ++ME.seq;
   $("#meWrap")?.insertAdjacentHTML("afterbegin", `<div class="empty" id="meLoading" style="position:absolute">그림을 읽는 중…</div>`);
   try {
@@ -2825,8 +2872,9 @@ function meDraw() {
   const cv = $("#meCv"); if (!cv || !ME.m || !ME.bg) return;
   if (cv.width !== ME.w || cv.height !== ME.h) { cv.width = ME.w; cv.height = ME.h; }
   const x = cv.getContext("2d"), out = x.createImageData(ME.w, ME.h), o = out.data, bg = ME.kind === "ds" ? ME.bg.img : ME.bg[ME.bgMode], m = ME.m;
+  const inv = ME.kind === "ds";  // 학습 폴더 그림은 빼는 곳(마스크 검은 곳)을 빨갛게
   for (let i = 0, j = 0; i < m.length; i++, j += 4) {
-    const a = m[i] * (0.55 / 255);
+    const a = (inv ? 255 - m[i] : m[i]) * (0.55 / 255);
     o[j] = bg[j] + (255 - bg[j]) * a; o[j + 1] = bg[j + 1] * (1 - a) + 30 * a; o[j + 2] = bg[j + 2] * (1 - a) + 30 * a; o[j + 3] = 255;
   }
   x.putImageData(out, 0, 0);
@@ -2837,14 +2885,20 @@ function meStatus() {
   const el = $("#meStatus"); if (!el) return;
   let on = 0;
   if (ME.m) for (let i = 0; i < ME.m.length; i++) on += ME.m[i] >= 128;
-  el.textContent = ME.m ? `· 마스크 ${(on * 100 / ME.m.length).toFixed(1)}% · 크기 ${ME.size}px${ME.dirty ? " · 저장 안 됨" : ""}` : "";
+  const pct = on * 100 / (ME.m?.length || 1), label = ME.kind === "ds" ? `칠한 곳(빠짐) ${(100 - pct).toFixed(1)}%` : `마스크 ${pct.toFixed(1)}%`;
+  el.textContent = ME.m ? `· ${label} · 크기 ${ME.size}px${ME.dirty ? " · 저장 안 됨" : ""}` : "";
   el.style.color = ME.dirty ? "var(--warn)" : "";
 }
 function mePushUndo() { ME.undo.push(ME.m.slice()); if (ME.undo.length > ME_UNDO) ME.undo.shift(); }
 function meStamp(cx, cy, erase) {
-  const r = ME.size / 2, r2 = r * r, v = erase ? 0 : 255, w = ME.w, m = ME.m;
+  // ME.m 은 늘 마스크 값(255 = 배울 곳). 학습 폴더 그림은 칠하면 빠지는 곳(0), 지우면 배울 곳(255)
+  const r = ME.size / 2, r2 = r * r, v = erase === (ME.kind === "ds") ? 255 : 0, w = ME.w, m = ME.m;
   const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(w - 1, Math.ceil(cx + r)), y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(ME.h - 1, Math.ceil(cy + r));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r2) m[y * w + x] = v;
+}
+function meLine(a, b, erase) {
+  const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(d / Math.max(1, ME.size / 4)));
+  for (let i = 1; i <= n; i++) meStamp(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n, erase);
 }
 function mePointer(e) {
   const cv = e.currentTarget, rc = cv.getBoundingClientRect(), k = ME.w / rc.width;
@@ -2862,11 +2916,10 @@ function mePointer(e) {
     cv.setPointerCapture(e.pointerId);
     mePushUndo();
     ME.drawing = { erase: ME.tool === "erase" || e.button === 2 };
-    ME.last = pt; meStamp(pt.x, pt.y, ME.drawing.erase);
-    ME.dirty = true; meRequest();
+    meLine(e.shiftKey && ME.last ? ME.last : pt, pt, ME.drawing.erase);  // Shift+클릭: 앞에 찍은 점에서 이 점까지 잇는다
+    ME.last = pt; ME.dirty = true; meRequest();
   } else if (e.type === "pointermove" && ME.drawing) {
-    const a = ME.last, d = Math.hypot(pt.x - a.x, pt.y - a.y), n = Math.max(1, Math.ceil(d / Math.max(1, ME.size / 4)));
-    for (let i = 1; i <= n; i++) meStamp(a.x + (pt.x - a.x) * i / n, a.y + (pt.y - a.y) * i / n, ME.drawing.erase);
+    meLine(ME.last, pt, ME.drawing.erase);
     ME.last = pt; meRequest();
   } else if ((e.type === "pointerup" || e.type === "pointercancel") && ME.drawing) {
     ME.drawing = null; meStatus(); if (ME.kind === "ds") renderPreviewGrid(); else renderPairGrid();
@@ -2874,7 +2927,7 @@ function mePointer(e) {
 }
 function meUndo() {
   if (!ME.undo.length) { toast("되돌릴 것이 없습니다"); return; }
-  ME.m = ME.undo.pop(); ME.dirty = true; meDraw(); meStatus();
+  ME.m = ME.undo.pop(); meEdited();
 }
 async function meAuto() {
   if (ME.kind === "ds") return dmeAuto();
@@ -2883,7 +2936,11 @@ async function meAuto() {
   try { if (await meLoadMask("automask")) { ME.dirty = true; meDraw(); meStatus(); } }
   catch (e) { toast("자동 마스크를 받지 못했습니다: " + e.message, true); }
 }
-function meClear() { if (!ME.m) return; mePushUndo(); ME.m = new Uint8Array(ME.m.length); ME.dirty = true; meDraw(); meStatus(); }
+function meEdited() {
+  ME.dirty = true; meDraw(); meStatus();
+  if (ME.kind === "ds") renderPreviewGrid();
+}
+function meClear() { if (!ME.m) return; mePushUndo(); ME.m = new Uint8Array(ME.m.length).fill(ME.kind === "ds" ? 255 : 0); meEdited(); }
 async function meSave() {
   if (ME.kind === "ds") return dmeSave();
   const p = ME.p; if (!p || !ME.m) return;
@@ -2945,8 +3002,46 @@ async function drawPairDiff(p) {
     cv.width = w; cv.height = h; cv.getContext("2d").putImageData(out, 0, 0);
   } catch (e) { if (cv.isConnected) cv.replaceWith(Object.assign(document.createElement("div"), { className: "empty", textContent: "차이를 계산하지 못했습니다: " + e.message })); }
 }
-async function fetchPreviewData() {
+// 학습 그림 목록. 서버는 목록을 만들기 전에 그림이 바뀐 마스크를 휴지통으로 옮기고(moss_masks.discard_stale_masks) discarded 로 알린다
+async function fetchDatasetImages(from) {
   const d = await api(`/api/dataset_images?config=${encodeURIComponent(S.configPath)}`);
+  noteDiscarded(d.discarded, from);
+  return d;
+}
+// 그림이 바뀌어 버린 마스크: 알리고, 그 그림의 저장 안 된 초안·열린 그리기도 버린다(예전 그림 위에 그린 것)
+function noteDiscarded(list, from) {
+  if (!list?.length) return;
+  const names = [...new Set(list.map(d => d.mask.split("/").pop()))];
+  maskNote(`그림이 바뀌어 마스크 ${names.length}장을 휴지통으로 옮겼습니다: ${names.slice(0, 3).join(", ")}${names.length > 3 ? " …" : ""}`);
+  list.forEach(d => vDropDraft(d.image));
+  if (from !== "preview" && V.data) reloadPreviewData();
+  if (from !== "check") runCheck(true);
+}
+// 마스크를 버렸다는 알림은 잇따라 나와도(점검·목록·초안) 서로 덮지 않게 5초 안의 것을 모아 보인다(오류 모양 = 6초)
+let maskNotes = [], maskNotesAt = 0;
+const recentMaskNotes = () => Date.now() - maskNotesAt < 5000 ? maskNotes : [];
+function maskNote(msg) {
+  maskNotes = [...recentMaskNotes(), msg]; maskNotesAt = Date.now();
+  toast(maskNotes.join(" · "), true);
+}
+function vDropDraft(path) {
+  const key = "ds:" + path;
+  delete ME.drafts[key];
+  if (ME.kind === "ds" && ME.p?.pos === key) { ME.dirty = false; meStash(); ME.kind = null; }
+  if (V.paint && V.paintFor === path) V.paint = false;
+}
+// 초안을 만든 뒤 그림이 바뀌었으면(외부 편집, 마스크 파일이 없던 그림 포함) 그 초안도 버린다
+function vDropChangedDrafts() {
+  const byPath = new Map(vAllImages().map(i => [i.path, i])), gone = new Set();
+  const check = (key, mt) => { const img = byPath.get(key.slice(3)); if (img && mt != null && img.mtime !== mt) gone.add(img.path); };
+  for (const [key, d] of Object.entries(ME.drafts)) if (key.startsWith("ds:")) check(key, d.mt);
+  if (ME.kind === "ds" && ME.p?.img) check(ME.p.pos, ME.p.img.mtime);
+  if (!gone.size) return;
+  gone.forEach(vDropDraft);
+  maskNote(`그림이 바뀌어 저장하지 않은 마스크 ${gone.size}장을 버렸습니다`);
+}
+async function fetchPreviewData() {
+  const d = await fetchDatasetImages("preview");
   d.folders.forEach((f, fi) => f.images.forEach(i => { i.fi = fi; }));
   return d;
 }
@@ -2960,7 +3055,7 @@ async function ensurePreview() {
   }
   if (V.loading) return;
   V.loading = true; renderPreviewList();
-  try { V.data = await fetchPreviewData(); }
+  try { V.data = await fetchPreviewData(); vDropChangedDrafts(); }
   catch (e) { V.data = { folders: [] }; toast(e.message, true); }
   V.loading = false;
   if (V.folder >= V.data.folders.length) V.folder = -1;
@@ -2972,6 +3067,7 @@ async function ensurePreview() {
 // 마스크를 저장·삭제·자동으로 만든 뒤: 그림 목록(마스크 경로)만 다시 읽는다. 선택과 처리 계획은 그대로
 async function reloadPreviewData() {
   try { V.data = await fetchPreviewData(); } catch (e) { toast(e.message, true); return; }
+  vDropChangedDrafts();
   if (V.sel) V.sel = vAllImages().find(i => i.path === V.sel.path) || null;
   V.mver++;
   renderPreviewList();  // 해상도 카드(확대 대상 수)도 함께
@@ -3098,8 +3194,30 @@ const vAlpha = img => !!img.alpha && alphaOn();
 // 학습이 실제로 쓰는 마스크: .msk(마스크 학습이 켜졌을 때) × 투명도(투명 배경이고 켜졌을 때). moss_masks.prepare_dataset 과 같은 규칙
 const vEffMask = img => ({ msk: !!img.mask && maskTrainOn(), alpha: vAlpha(img) });
 const vDraftKey = img => "ds:" + img.path;
+function vMaskDraft(img) {
+  const key = vDraftKey(img);
+  return ME.kind === "ds" && ME.p?.pos === key && ME.dirty ? ME : ME.drafts[key];
+}
+function vPendingMasks() {
+  const pending = new Map();
+  for (const img of vAllImages()) {
+    const draft = vMaskDraft(img);
+    if (draft && !pending.has(img.path)) {
+      const { m, w, h } = draft;
+      pending.set(img.path, { img, m, w, h });
+    }
+  }
+  return [...pending.values()];
+}
+function updateVMaskSave() {
+  const b = $("[data-vmasksave]");
+  if (!b) return;
+  const n = V.maskSaving ? 0 : vPendingMasks().length;
+  b.disabled = V.maskSaving || !n;
+  b.textContent = V.maskSaving ? "마스크 저장 중…" : `마스크 일괄 저장${n ? ` (${n}장)` : ""}`;
+}
 function vTileMark(img) {
-  if (ME.drafts[vDraftKey(img)] || (ME.dirty && ME.p?.pos === vDraftKey(img))) return `<span class="mark bad" title="그린 마스크를 아직 저장하지 않았습니다">저장 안 됨</span>`;
+  if (vMaskDraft(img)) return `<span class="mark bad" title="그린 마스크를 아직 저장하지 않았습니다">저장 안 됨</span>`;
   const lr = !isLow(img) ? "" : upWorth(img) ? `<span class="lr" title="저해상도: 면적이 해상도²보다 작음 · 원본 유지 2배 확대 대상">${img.size[0]}×${img.size[1]}</span>`
     : `<span class="lr weak" title="저해상도지만 2배로 키우면 상한(해상도² × ${V.upCap})을 넘어 학습 때 다시 줄어듭니다 — 2배 확대 대상 아님(원래 크기로 학습)">${img.size[0]}×${img.size[1]}</span>`;
   const al = img.alpha ? `<span class="mark alpha" title="투명 배경 ${Math.round(img.alpha * 100)}% — ${alphaOn() ? "투명한 곳은 학습하지 않습니다" : "'투명한 곳은 배우지 않음'이 꺼져 있어 밑에 남은 픽셀까지 학습합니다"}">투명</span>` : "";
@@ -3208,10 +3326,11 @@ function renderPreviewList() {
   const sel = f.length > 1 ? `<select id="vFolder"><option value="-1" ${V.folder < 0 ? "selected" : ""}>전체 (${total}장 · 폴더 ${f.length}개)</option>${f.map((x, i) => `<option value="${i}" ${i === V.folder ? "selected" : ""}>${esc(x.name)} (${x.images.length})</option>`).join("")}</select>`
     : `<span class="gname">${esc(f[0].name)} (${f[0].images.length}장)</span>`;
   box.innerHTML = `<div id="vReso">${vResoHtml()}</div><div id="vMask">${maskCardHtml()}</div>
-    <div class="ghead"><b>폴더의 그림</b><span class="sub" id="vPickNote">저장된 데이터셋 기준 · Ctrl·Shift+클릭으로 여러 장</span><span style="flex:1"></span><button class="btn small" id="vRefresh" data-dsrefresh ${REFRESHING ? "disabled" : ""} title="학습 폴더의 그림·캡션·마스크를 다시 읽습니다(폴더에서 그림이나 캡션을 고친 뒤). 데이터셋·출력 탭 등 이 폴더를 쓰는 모든 탭이 함께 새로 읽습니다">새로고침</button></div>
+    <div class="ghead"><b>폴더의 그림</b><span class="sub" id="vPickNote">저장된 데이터셋 기준 · Ctrl·Shift+클릭으로 여러 장</span><span style="flex:1"></span><button class="btn small primary" data-vmasksave="1" disabled title="현재 데이터셋의 저장 안 된 마스크를 모두 저장합니다. 다른 폴더나 검색 결과에 숨은 그림도 포함합니다.">마스크 일괄 저장</button><button class="btn small" id="vRefresh" data-dsrefresh ${REFRESHING ? "disabled" : ""} title="학습 폴더의 그림·캡션·마스크를 다시 읽습니다(폴더에서 그림이나 캡션을 고친 뒤). 데이터셋·출력 탭 등 이 폴더를 쓰는 모든 탭이 함께 새로 읽습니다">새로고침</button></div>
     <div class="gtools">${sel}
       <input type="text" id="vFilter" placeholder="캡션 검색 (예: eva)" title="캡션에 띄어 쓴 낱말이 모두 들어간 그림만 보여 줍니다" spellcheck="false" value="${esc(V.filter)}">
-      <button class="btn small ${V.lowOnly ? "on" : ""}" data-vlow="1" title="면적이 해상도²보다 작은 그림만 보여 줍니다">저해상도만 <span id="vLowN"></span></button><span class="gcount" id="vCount"></span></div>
+      <button class="btn small ${V.lowOnly ? "on" : ""}" data-vlow="1" title="면적이 해상도²보다 작은 그림만 보여 줍니다">저해상도만 <span id="vLowN"></span></button>
+      <button class="btn small ${V.maskShow ? "on" : ""}" data-vmaskshow="1" title="마스크 직접 그리기처럼 loss 에서 빠지는 곳을 반투명 빨강으로 썸네일에 덮어 보여 줍니다(저장 안 된 마스크 포함)">마스크 보기</button><span class="gcount" id="vCount"></span></div>
     <div class="pv-scroll"><div id="vGrid" class="ggrid"></div></div>`;
   renderPreviewGrid();
   updateBucketRows(); updateFolds();
@@ -3227,7 +3346,7 @@ function renderPreviewGrid() {
       const fo = f[img.fi], n = list.filter(x => x.fi === img.fi).length, m = fo.images.filter(x => x.mask).length;
       h += `<div class="ggroup"><b>${esc(fo.name)}</b><span>${n}장</span><span class="grow"></span><span>마스크 ${m}/${fo.images.length}</span></div>`;
     }
-    h += `<button class="gtile vtile ${V.sel?.path === img.path ? "on" : ""} ${multi && V.picked.has(img.path) ? "picked" : ""}" data-vimg="${i}" title="${esc(f[img.fi].name)}/${esc(img.name)}"><img loading="lazy" src="${thumbUrl(img.path)}" alt="">${vTileMark(img)}</button>`;
+    h += `<button class="gtile vtile ${V.sel?.path === img.path ? "on" : ""} ${multi && V.picked.has(img.path) ? "picked" : ""}" data-vimg="${i}" title="${esc(f[img.fi].name)}/${esc(img.name)}"><img loading="lazy" src="${thumbUrl(img.path)}" alt="">${V.maskShow && (img.mask || vMaskDraft(img)) ? `<canvas class="mk-ov" data-vov="${i}"></canvas>` : ""}${vTileMark(img)}</button>`;
   });
   box.innerHTML = h + (list.length > V.shown ? `<button class="btn small gmore" data-vmore="1">더 보기 (${list.length - V.shown}장 남음)</button>` : "")
     + (list.length ? "" : `<div class="empty">검색 결과가 없습니다</div>`);
@@ -3235,6 +3354,33 @@ function renderPreviewGrid() {
   if (cnt) cnt.textContent = V.filter || V.lowOnly ? `${list.length} / ${all}장` : "";
   const ln = $("#vLowN"); if (ln) ln.textContent = vScopeImages().filter(isLow).length;
   vPickNote();
+  updateVMaskSave();
+  if (V.maskShow) vDrawOverlays(list);
+}
+// 마스크 직접 그리기와 같은 반투명 빨강으로 loss 에서 빠지는 곳을 썸네일 위에 덮는다(저장 안 된 그림이 있으면 그것을 우선)
+const VOV_MAX = 192;
+function vOverlayPaint(cv, m, w, h) {
+  if (!cv.isConnected) return;
+  const k = Math.min(1, VOV_MAX / Math.max(w, h)), cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+  const src = new OffscreenCanvas(w, h), sx = src.getContext("2d"), d = sx.createImageData(w, h);
+  for (let i = 0, j = 0; i < m.length; i++, j += 4) { d.data[j] = 255; d.data[j + 1] = 60; d.data[j + 2] = 60; d.data[j + 3] = (255 - m[i]) * 0.5; }
+  sx.putImageData(d, 0, 0);
+  cv.width = cw; cv.height = ch; cv.getContext("2d").drawImage(src, 0, 0, cw, ch);
+}
+function vDrawOverlays(list) {
+  const seq = ++V.ovSeq;
+  document.querySelectorAll("#vGrid canvas[data-vov]").forEach(async cv => {
+    const img = list[+cv.dataset.vov]; if (!img) return;
+    try {
+      const draft = vMaskDraft(img);
+      if (draft) { vOverlayPaint(cv, draft.m, draft.w, draft.h); return; }
+      const bm = await meLoadImage(imgUrl(img.mask) + `&v=${V.mver}`);
+      if (seq !== V.ovSeq) return;
+      const w = bm.width, h = bm.height, px = mePixels(bm, w, h), m = new Uint8Array(w * h);
+      for (let i = 0; i < m.length; i++) m[i] = px[i * 4];
+      vOverlayPaint(cv, m, w, h);
+    } catch (e) { /* 읽지 못한 마스크는 덮지 않는다 */ }
+  });
 }
 function vPickNote() {
   const el = $("#vPickNote"); if (!el) return;
@@ -3320,7 +3466,7 @@ function renderPreviewRight() {
   if (!p) { box.innerHTML = info + `<div class="pv-info"><div class="pv-flow">처리 준비 중… 처음 한 번은 작업 프로세스를 띄우느라 시간이 걸립니다</div></div>`; return; }
   if (V.paint) { box.innerHTML = info + dmeHtml(img); dmeMount(img); return; }
   const set = [`해상도 ${d.resolution}`, d.enable_bucket ? "버킷 켬" : "버킷 끔", d.enable_bucket && (d.bucket_no_upscale ? "업스케일 안 함" : "업스케일 사용"), d.enable_bucket && `간격 ${d.bucket_reso_steps || 64}`, p.npz ? "VAE 캐시 있음" : "VAE 캐시 없음"].filter(Boolean).join(" · ");
-  const st = vMaskState(img), [bw, bh] = p.bucket, [ow, oh] = p.orig, hasMask = !!img.mask, effMask = vHasEffMask(img), draft = !!ME.drafts[vDraftKey(img)];
+  const st = vMaskState(img), [bw, bh] = p.bucket, [ow, oh] = p.orig, hasMask = !!img.mask, effMask = vHasEffMask(img), draft = !!vMaskDraft(img);
   const vaeFig = `<button class="pv-fig" data-vopen="compare"><span class="fc">VAE 처리 후<span>${p.npz ? "학습 캐시 latent 복원" : "인코딩 후 복원"}</span></span><div class="pv-vaewrap"><span>VAE 처리 중… CPU 로 그림 한 장에 십수 초</span><img src="${previewUrl("vae")}" alt=""></div></button>`;
   // 저해상도면 '원본 유지 2배 확대'를 했을 때 학습이 다시 맞춘 최종 결과도 보여 준다(서버 plan.up = 2배 크기의 버킷·리사이즈)
   const up = isLow(img) && p.up ? p.up : null, nFig = 2 + (V.vae ? 1 : 0) + (up ? 1 : 0);
@@ -3334,12 +3480,12 @@ function renderPreviewRight() {
     </div>
     ${up ? `<div class="pv-upflow"><b>2배 확대하면</b> ${previewFlowHtml(up, "2배")} · 학습에서 원본의 ${(up.resized[0] / ow).toFixed(2)}배${upWorth(img) ? "" : ` <span style="color:var(--warn)">— 2배 결과가 상한(해상도² × ${V.upCap})을 넘어 다시 줄어드므로 확대 대상에서 뺐습니다</span>`}</div>` : ""}</details>
     <details class="card mk-res" data-vmaskres="1" ${V.maskOpen ? "open" : ""}><summary>마스크<span class="sub">${vMaskNote(img)}</span></summary>
-    <div class="mk-resbar"><button class="btn small primary" data-vpaint="1" title="그림 위에 배울 곳을 칠합니다. 저장하면 그림 옆에 같은 이름의 .msk 로 남습니다">${draft ? "직접 그리기 (저장 안 됨)" : "직접 그리기"}</button>
-      ${hasMask ? `<button class="btn small" data-vmaskdel="1" title="${esc(img.mask)} 를 휴지통으로 옮깁니다">마스크 지우기</button>` : ""}</div>
+    <div class="mk-resbar"><span class="mk-help">그림을 누르면 마스크 직접 그리기로 들어갑니다. 칠한 곳은 학습에서 빠지고, 저장하면 그림 옆에 같은 이름의 .msk 로 남습니다. 한 점을 찍고 Shift 를 누른 채 다른 점을 누르면 두 점 사이를 잇습니다. 마스크를 만든 뒤 그림을 밖에서 고치면 마스크는 휴지통으로 옮겨집니다.${draft ? ` <b class="warn">저장 안 된 마스크가 있습니다</b>` : ""}</span>
+      ${hasMask || draft ? `<button class="btn small" data-vmaskdel="1" title="${draft ? "저장하지 않은 마스크를 버립니다" : esc(img.mask) + " 를 휴지통으로 옮깁니다"}">마스크 삭제</button>` : ""}</div>
     <div class="mk-trio">
-      <button class="mk-fig" data-vopen="single" title="클릭하면 전체 화면에서 실제 크기로 봅니다"><span class="fc">원본(사이즈처리)<span>${bw}×${bh} · 적용 안 함</span></span><img src="${previewUrl("processed")}" alt=""></button>
-      <figure class="mk-fig"><span class="fc">마스크<span>${effMask ? (vAlpha(img) ? (vEffMask(img).msk ? ".msk × 투명도" : "투명도") + " · 흰색 = 배울 곳" : "흰색 = 배울 곳") : "파일 없음"}</span></span>${effMask ? `<img id="vMaskImg" src="${maskUrl(img)}" alt="">` : `<div class="mk-none">마스크 없음<br>그림 전체를 배웁니다</div>`}</figure>
-      <figure class="mk-fig"><span class="fc">적용<span>학습이 보는 곳</span></span><canvas id="vApplied"></canvas></figure>
+      <button class="mk-fig" data-vpaint="1" title="누르면 직접 그리기로 들어갑니다"><span class="fc">원본(사이즈처리)<span>${bw}×${bh} · 적용 안 함</span></span><img src="${previewUrl("processed")}" alt=""></button>
+      <button class="mk-fig" data-vpaint="1" title="누르면 직접 그리기로 들어갑니다"><span class="fc">마스크<span>${effMask ? (vAlpha(img) ? (vEffMask(img).msk ? ".msk × 투명도" : "투명도") + " · 흰색 = 배울 곳" : "흰색 = 배울 곳") : "파일 없음"}</span></span>${effMask ? `<img id="vMaskImg" src="${maskUrl(img)}" alt="">` : `<div class="mk-none">마스크 없음<br>그림 전체를 배웁니다</div>`}</button>
+      <button class="mk-fig" data-vpaint="1" title="누르면 직접 그리기로 들어갑니다"><span class="fc">적용<span>학습이 보는 곳</span></span><canvas id="vApplied"></canvas></button>
     </div>
     <div class="mk-legend"><span><i style="background:#fff"></i>배울 곳</span><span><i style="background:#000;border:1px solid var(--line)"></i>loss 에서 빠지는 곳</span>
       <span class="mk-seg" title="적용 그림에서 배우지 않는 곳을 어떻게 표시할지">${MASK_VIEWS.map(([k, l]) => `<button class="btn small ${V.view === k ? "on" : ""}" data-vview="${k}">${l}</button>`).join("")}</span></div></details>`;
@@ -3371,34 +3517,54 @@ async function drawApplied(img, st) {
   } catch (e) { if (cv?.isConnected) cv.replaceWith(Object.assign(document.createElement("div"), { className: "mk-none", textContent: "그리지 못했습니다: " + e.message })); }
 }
 async function vMaskDelete(img) {
-  if (!img?.mask) return;
+  if (!img || V.maskSaving) return;
+  const key = vDraftKey(img);
+  if (vMaskDraft(img)) {  // 저장 안 됨 상태: 그린 것만 버리고 저장된 마스크(없으면 빈 마스크)로 돌아간다
+    if (!await askConfirm("저장 안 된 마스크 버리기", "그린 마스크를 저장하지 않고 버립니다. 저장된 마스크가 있으면 그대로 남습니다.", "버리기")) return;
+    delete ME.drafts[key];
+    if (ME.kind === "ds" && ME.p?.pos === key) { ME.dirty = false; meStash(); ME.kind = null; }
+    renderPreviewRight(); renderPreviewGrid(); updateVMaskSave();
+    return;
+  }
+  if (!img.mask) { toast("지울 마스크가 없습니다"); return; }
   if (!await askConfirm("마스크 지우기", `${img.mask.split("/").pop()} 을 휴지통으로 옮깁니다. 이 그림은 그림 전체를 배우게 됩니다.`, "지우기")) return;
   try {
     await api("/api/dataset_mask", { config_path: S.configPath, image: img.path, png: null });
     toast("마스크를 휴지통으로 옮겼습니다");
-    reloadPreviewData(); runCheck();
+    if (ME.kind === "ds" && ME.p?.pos === key) { meStash(); ME.kind = null; }  // 열린 편집기는 빈 마스크로 다시 연다
+    await reloadPreviewData(); runCheck();
+    if (V.paint) renderPreviewRight();
   } catch (e) { toast("마스크를 지우지 못했습니다: " + e.message, true); }
 }
 
 // ---------------------------------------------------------------- 마스크 직접 그리기(학습 폴더 그림, 슬라이더 쌍의 '마스크 그리기'와 같은 편집기 ME)
-// 그림 원래 크기(긴 변이 DME_MAX 보다 크면 줄여서) 위에 배울 곳을 빨갛게 칠한다. 저장하면 서버가 원래 크기로 맞춰 마스크 폴더에 쓴다
+// 그림 원래 크기(긴 변이 DME_MAX 보다 크면 줄여서) 위에 빼는 곳(loss 에서 빠짐)을 빨갛게 칠한다(2026-12-02 사용자 결정: 칠한 곳 = 제외).
+// ME.m 은 저장 파일과 같은 마스크 값(255 = 배울 곳)이고 칠하기·표시만 뒤집는다. 저장하면 서버가 원래 크기로 맞춰 .msk 로 쓴다
 const DME_MAX = 1600;
+const DME_PV = "me:dspv";  // 미리보기 펼침 상태(FOLD). 고른 적이 없으면 접음
+function dmePvToggle(open) {
+  FOLD[DME_PV] = open;
+  try { localStorage.setItem("moss_ui_folds", JSON.stringify(FOLD)); } catch (e) {}
+  $(".mk-edit .me-split")?.classList.toggle("me-folded", !open);
+  if (open) mePreview();
+}
 function dmeHtml(img) {
   const rt = V.amInfo;
   const sizeInput = spinHtml("meSize", `<input type="text" class="num" id="meSize" value="${ME.size}" spellcheck="false">`);
-  return `<section class="card mk-edit"><div class="me-bar">
+  return `<section class="card mk-edit" ${V.maskSaving ? "inert" : ""}><div class="me-bar">
       <button class="btn small ${ME.tool === "brush" ? "on" : ""}" data-metool="brush" title="B">브러시</button><button class="btn small ${ME.tool === "erase" ? "on" : ""}" data-metool="erase" title="E (오른쪽 버튼도 지우개)">지우개</button>
       크기 ${sizeInput}
       <button class="btn small" data-meundo="1" title="Ctrl+Z">되돌리기</button>
-      <select id="dmeKind" title="사람 찾기로 채울 종류">${MASK_KINDS.map(([k, l]) => `<option value="${k}" ${V.kind === k ? "selected" : ""}>${l}</option>`).join("")}</select><button class="btn small" data-meauto="1" ${rt?.ok ? "" : "disabled"} title="${rt?.ok ? "사람 찾기로 이 종류의 마스크를 만들어 바꿉니다(되돌리기 가능)" : esc(rt?.note || "사람 찾기 모델 확인 중")}">사람 찾기로 채우기</button>
-      <button class="btn small" data-mefill="1" title="그림 전체를 배울 곳으로">모두 칠하기</button><button class="btn small" data-meclear="1">모두 지우기</button>
+      <select id="dmeKind" title="사람 찾기로 채울 종류">${MASK_KINDS.map(([k, l]) => `<option value="${k}" ${V.kind === k ? "selected" : ""}>${l}</option>`).join("")}</select><button class="btn small" data-meauto="1" ${rt?.ok ? "" : "disabled"} title="${rt?.ok ? "사람 찾기로 이 종류만 배울 곳으로 남기고 나머지를 칠합니다(되돌리기 가능)" : esc(rt?.note || "사람 찾기 모델 확인 중")}">사람 찾기로 채우기</button>
+      <button class="btn small" data-mefill="1" title="그림 전체를 칠합니다(모두 loss 에서 빠짐)">모두 칠하기</button><button class="btn small" data-meclear="1" title="칠한 곳을 모두 지웁니다(그림 전체를 배움)">모두 지우기</button>
       <span class="grow"></span>
+      <button class="btn small" data-vmaskdel="1" title="저장하지 않은 그림이 있으면 그것만 버리고, 없으면 저장된 마스크를 휴지통으로 옮깁니다">마스크 삭제</button>
       <button class="btn small" data-vpaint="0">그리기 닫기</button>
       <button class="btn small primary" data-mesave="1">마스크 저장</button></div>
-    <div class="me-note">빨간 곳이 마스크(배울 곳, 저장하면 흰색)입니다. 칠하지 않은 곳은 loss 에서 빠집니다. 왼쪽 버튼으로 칠하고 오른쪽 버튼으로 지웁니다. 단축키 B·E·[ ]·Ctrl+Z. <span id="meStatus"></span></div>
-    <div class="me-split">
+    <div class="me-note">빨갛게 칠한 곳은 loss 에서 빠집니다(저장하면 검은색). 칠하지 않은 곳을 배웁니다. 왼쪽 버튼으로 칠하고 오른쪽 버튼으로 지웁니다. 한 점을 찍고 Shift+클릭하면 두 점 사이를 잇습니다. 단축키 B·E·[ ]·Ctrl+Z. <span id="meStatus"></span></div>
+    <div class="me-split ${foldOpen(DME_PV) ? "" : "me-folded"}">
       <div class="me-wrap" id="meWrap"><canvas id="meCv"></canvas><div class="me-cursor" id="meCursor"></div></div>
-      <div class="me-pv"><div class="me-pvbar"><b>미리보기</b> <span class="mk-seg">${MASK_VIEWS.map(([k, l]) => `<button class="btn small ${V.view === k ? "on" : ""}" data-vview="${k}">${l}</button>`).join("")}</span><span class="me-note" style="margin:0">학습이 보는 곳 · 그리는 대로 바뀜</span></div><canvas id="mePv"></canvas></div>
+      <div class="me-pv"><button class="me-pvtab" data-mepv="1" title="학습이 보는 곳 미리보기를 펼칩니다">◂ 미리보기 펼치기</button><div class="me-pvbar"><b>미리보기</b> <span class="mk-seg">${MASK_VIEWS.map(([k, l]) => `<button class="btn small ${V.view === k ? "on" : ""}" data-vview="${k}">${l}</button>`).join("")}</span><span class="me-note" style="margin:0">학습이 보는 곳 · 그리는 대로 바뀜</span><span style="flex:1"></span><button class="btn small" data-mepv="0">접기 ▸</button></div><canvas id="mePv"></canvas></div>
     </div></section>`;
 }
 async function dmeMount(img) {
@@ -3406,7 +3572,7 @@ async function dmeMount(img) {
   if (ME.kind === "ds" && ME.p?.pos === key && ME.m) { meBind(); meDraw(); meStatus(); return; }
   if (ME.kind === "ds" && ME.p?.pos === key) return;  // 여는 중
   meStash();
-  ME.kind = "ds"; ME.p = { pos: key, img }; ME.m = null; ME.undo = []; ME.dirty = false; ME.error = null;
+  ME.kind = "ds"; ME.p = { pos: key, img }; ME.m = null; ME.undo = []; ME.last = null; ME.dirty = false; ME.error = null;
   const seq = ++ME.seq;
   $("#meWrap")?.insertAdjacentHTML("afterbegin", `<div class="empty" id="meLoading" style="position:absolute">그림을 읽는 중…</div>`);
   try {
@@ -3422,7 +3588,7 @@ async function dmeMount(img) {
       const px = mePixels(mi, w, h), m = new Uint8Array(w * h);
       for (let i = 0; i < m.length; i++) m[i] = px[i * 4];  // 학습처럼 빨강 채널
       ME.m = m;
-    } else ME.m = new Uint8Array(w * h);
+    } else ME.m = new Uint8Array(w * h).fill(255);  // 새 마스크: 아무것도 칠하지 않음 = 그림 전체를 배움
   } catch (e) {
     if (seq !== ME.seq) return;
     toast("마스크 편집을 열지 못했습니다: " + e.message, true); V.paint = false; ME.kind = null; ME.p = null;
@@ -3431,34 +3597,85 @@ async function dmeMount(img) {
 }
 async function dmeAuto() {
   const img = ME.p?.img; if (!img || !ME.m) return;
+  const seq = ME.seq;
   const b = $("[data-meauto]"); if (b) { b.disabled = true; b.textContent = "찾는 중…"; }
   try {
     const r = await api("/api/automask/one", { config_path: S.configPath, image: img.path, kind: V.kind });
     const mi = new Image(); mi.src = r.png; await mi.decode();  // CSP 가 data: fetch 를 막아 img 로 읽는다
-    const px = mePixels(mi, ME.w, ME.h);
-    if (ME.p?.img !== img) return;
-    mePushUndo();
-    for (let i = 0; i < ME.m.length; i++) ME.m[i] = px[i * 4];
-    ME.dirty = true; meDraw(); meStatus(); renderPreviewGrid();
+    if (seq === ME.seq && !V.maskSaving) {
+      const px = mePixels(mi, ME.w, ME.h);
+      mePushUndo();
+      for (let i = 0; i < ME.m.length; i++) ME.m[i] = px[i * 4];
+      meEdited();
+    }
   } catch (e) { toast("사람 찾기: " + e.message, true); }
   if (b?.isConnected) { b.disabled = !V.amInfo?.ok; b.textContent = "사람 찾기로 채우기"; }
 }
-function meFill() { if (!ME.m) return; mePushUndo(); ME.m = new Uint8Array(ME.m.length).fill(255); ME.dirty = true; meDraw(); meStatus(); }
-async function dmeSave() {
-  const img = ME.p?.img; if (!img || !ME.m) return;
-  let on = 0; for (let i = 0; i < ME.m.length; i++) on += ME.m[i] >= 128;
-  if (on < ME.m.length * 0.01 && !await askConfirm("칠한 곳이 거의 없습니다", `배울 곳이 ${(on * 100 / ME.m.length).toFixed(1)}% 뿐이라 이 그림은 학습에서 거의 아무것도 배우지 않습니다.\n그림 전체를 배우게 하려면 저장 대신 '마스크 지우기'를 쓰세요.`, "그래도 저장")) return;
-  const c = document.createElement("canvas"); c.width = ME.w; c.height = ME.h;
-  const x = c.getContext("2d"), d = x.createImageData(ME.w, ME.h);
-  for (let i = 0, j = 0; i < ME.m.length; i++, j += 4) { d.data[j] = d.data[j + 1] = d.data[j + 2] = ME.m[i]; d.data[j + 3] = 255; }
+function meFill() { if (!ME.m) return; mePushUndo(); ME.m = new Uint8Array(ME.m.length); meEdited(); }  // 학습 폴더 전용: 모두 칠함 = 모두 빠짐
+function dmeCoverage({ m }) {
+  let on = 0;
+  for (const v of m) on += v >= 128;
+  return on * 100 / m.length;
+}
+function dmePng({ m, w, h }) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d"), d = x.createImageData(w, h);
+  for (let i = 0, j = 0; i < m.length; i++, j += 4) { d.data[j] = d.data[j + 1] = d.data[j + 2] = m[i]; d.data[j + 3] = 255; }
   x.putImageData(d, 0, 0);
+  return c.toDataURL("image/png");
+}
+async function dmeSave(all = false) {
+  if (V.maskSaving) return;
+  const img = ME.p?.img;
+  const pending = all ? vPendingMasks() : img && ME.m ? [{ img, m: ME.m, w: ME.w, h: ME.h }] : [];
+  if (!pending.length) return;
+  const configPath = S.configPath, saved = new Map();
+  let firstError = "";
+  V.maskSaving = true;
+  if (ME.kind === "ds") ME.drawing = null;
+  $(".mk-edit")?.setAttribute("inert", "");
+  updateVMaskSave();
   try {
-    const r = await api("/api/dataset_mask", { config_path: S.configPath, image: img.path, png: c.toDataURL("image/png") });
-    ME.dirty = false; delete ME.drafts[vDraftKey(img)];
-    V.paint = false;
-    toast(`마스크를 저장했습니다: ${r.mask.split("/").pop()}${maskTrainOn() ? "" : " — 학습에 쓰려면 '마스크 학습'을 켜세요"}`);
-    await reloadPreviewData(); runCheck();
-  } catch (e) { toast("마스크를 저장하지 못했습니다: " + e.message, true); }
+    const low = pending.map(dmeCoverage).filter(pct => pct < 1);
+    if (low.length) {
+      const message = all ? `저장할 ${pending.length}장 중 ${low.length}장은 배울 곳이 1% 미만입니다. 마스크 ${pending.length}장을 모두 저장할까요?`
+        : `칠하지 않은 곳(배울 곳)이 ${low[0].toFixed(1)}% 뿐이라 이 그림은 학습에서 거의 아무것도 배우지 않습니다.\n그림 전체를 배우게 하려면 저장 대신 '마스크 지우기'를 쓰세요.`;
+      if (!await askConfirm("배울 곳이 거의 없습니다", message, "그래도 저장")) return;
+    }
+    for (const draft of pending) {
+      try {
+        const r = await api("/api/dataset_mask", { config_path: configPath, image: draft.img.path, png: dmePng(draft), image_mtime: draft.img.mtime });
+        saved.set(draft.img.path, r.mask);
+      } catch (e) { firstError ||= `${draft.img.name} · ${e.message}`; }
+    }
+    for (const draft of pending) {
+      if (!saved.has(draft.img.path)) continue;
+      const key = vDraftKey(draft.img);
+      if (ME.drafts[key]?.m === draft.m) delete ME.drafts[key];
+      if (ME.p?.pos === key && ME.m === draft.m) { ME.dirty = false; V.paint = false; }
+    }
+    if (saved.size) {
+      for (const item of vAllImages()) if (saved.has(item.path)) item.mask = saved.get(item.path);
+      if (saved.has(V.sel?.path)) V.sel.mask = saved.get(V.sel.path);
+      V.mver++;
+      if (!isPairMode()) {
+        renderMaskCard();
+        if (V.data) renderPreviewGrid();
+        if (!V.paint) renderPreviewRight();
+      }
+      runCheck();
+    }
+    if (firstError) {
+      toast(all ? `마스크 ${saved.size}장 저장 · ${pending.length - saved.size}장 실패 (${firstError})` : `마스크를 저장하지 못했습니다: ${firstError}`, true);
+    } else {
+      const result = all ? `마스크 ${saved.size}장을 저장했습니다` : `마스크를 저장했습니다: ${saved.get(img.path).split("/").pop()}`;
+      toast(result + (maskTrainOn() ? "" : " — 학습에 쓰려면 '마스크 학습'을 켜세요"));
+    }
+  } finally {
+    V.maskSaving = false;
+    $(".mk-edit")?.removeAttribute("inert");
+    updateVMaskSave();
+  }
 }
 
 // 전체 화면 보기. 좌표는 처리 후 그림 기준이고, 배율 100% 는 그림 1픽셀이 화면 장치 픽셀 1개다
@@ -3632,6 +3849,7 @@ function onInput(e) {
   if (el.id === "meBg") { ME.bgMode = el.value; meDraw(); return; }
   if (el.id === "mePvMode") { ME.pvMode = el.value; mePreview(); return; }
   if (el.dataset.lrslider !== undefined) { onLrSlider(el); return; }
+  if (el.dataset.snapslider !== undefined) { onSnapSlider(el); return; }
   const fx = el.id && fieldById(el.id);
   if (!fx || !fx.f || !fx.obj) return;  // 칸을 지운 뒤 포커스가 남은 입력칸이 다시 그려지며 change 를 보낼 수 있다
   const v = fx.f.t === "bool" ? el.checked : el.value;
@@ -3723,7 +3941,34 @@ function hasChanges() {
   return Object.keys(c.config).length || c.prompts !== null || (c.dataset && (Object.keys(c.dataset.general).length || Object.keys(c.dataset.dataset).length || c.dataset.remove_subsets.length || c.dataset.subsets.some(s => Object.keys(s).length)));
 }
 const TRAIN_TAB_DS_KEYS = new Set(["batch_size", "num_repeats"]);  // dataset.toml 값이지만 학습 설정 탭에 있다
+// 학습 폴더나 dataset.toml 을 바꾸면 트리거(트리거 설정·DOP·셔플 그룹)를 바로 비운다 — 다른 데이터셋의 트리거로 학습하지 않게(2026-12-01 사용자 요청).
+// 서버도 저장할 때 비운다(pending_texts). 비운 뒤 새로 고른 트리거는 저장에서 남고, 원래 폴더로 되돌리면 원래 트리거를 되살린다
+const DS_TRIGGER_KEYS = ["trigger_style", "trigger_general", "dop_trigger", "caption_shuffle_style", "caption_shuffle_general"];
+const dsSig = () => isSlider() || !S.ds ? "" : [String(S.cfg.dataset_config || ""),
+  ...S.ds.subsets.map(s => String(s.image_dir || "").trim().replace(/\\/g, "/").toLowerCase()).filter(Boolean).sort()].join("\n");
+function syncDatasetTriggers() {
+  const sig = dsSig(), prev = S.dsSeen;
+  if (sig === prev) return;
+  S.dsSeen = sig;
+  if (!sig || !prev) return;  // 슬라이더로 바꾸거나 되돌린 것은 데이터셋 변경이 아니다
+  const changes = {};
+  if (sig === S.dsOrigSig) {
+    for (const k of [...DS_TRIGGER_KEYS, "dop_class"]) if (S.cfg[k] !== S.orig[k]) changes[k] = S.orig[k];
+    S.shuffleLegacy = S.shuffleLegacyOrig;
+  } else {
+    for (const k of DS_TRIGGER_KEYS) if (S.cfg[k] || trTags(k).length) changes[k] = "";
+    if (String(S.cfg.dop_class || "").includes(",")) changes.dop_class = "";
+    if (!Object.keys(changes).length) return;
+    changes.caption_shuffle_general = "";  // 예전 셔플 그룹(trLegacy)이 옛 DOP 트리거를 다시 채우지 않게
+    S.shuffleLegacy = "";
+  }
+  if (!Object.keys(changes).length) return;
+  trSet(changes);
+  toast(sig === S.dsOrigSig ? "원래 학습 폴더로 돌아와 트리거를 되살렸습니다" : "학습 데이터셋이 바뀌어 트리거를 모두 비웠습니다 — 학습 설정 탭의 트리거 설정에서 새로 고르세요");
+}
 function markDirty() {
+  syncDatasetTriggers();
+  syncSnapSliders();
   // 바뀐 항목이 속한 탭에 점을 찍는다
   const c = collectChanges(), dirty = new Set(Object.keys(c.config).map(k => KEY_TAB[k]));
   if (c.dataset) {
@@ -3836,6 +4081,7 @@ async function load(configPath, opts = {}) {
   if (S.prompts !== null) parsePrompts(S.prompts);
   G.data = null; G.sel = null; V.data = null;
   if (opts.datasetChanged) clearDatasetIncludes();
+  S.dsOrigSig = S.dsSeen = dsSig(); S.shuffleLegacyOrig = S.shuffleLegacy;
   if (prevCfg && !samePath(prevCfg, S.configPath)) showSaveAs(false);
   $("#cfgSelect").innerHTML = configOptionsHtml();
   PP.data = null; PP.sel = null;
@@ -3879,6 +4125,7 @@ async function saveAs() {
 }
 async function save(quiet, onConfirm) {
   if (saving) return false;
+  syncDatasetTriggers();  // 폴더 선택기·폴더 삭제처럼 바로 저장하는 길도 트리거를 비운 화면 값으로 보낸다
   if (!hasChanges()) { if (!quiet) toast("바뀐 내용이 없습니다"); return true; }
   if (!numbersValid()) return false;
   const configPath = S.configPath;
@@ -3923,6 +4170,7 @@ async function runCheck(quiet) {
   let res = null;
   try { res = await api("/api/check", body); }
   catch (e) { if (!quiet) toast("점검 실패: " + e.message, true); }
+  noteDiscarded(res?.discarded, "check");
   checking = false; setCheckBusy();
   if (res && body.config_path === S.configPath) { S.check = res; checkSig = sig; }
   if (checkAgain) { checkAgain = false; if (JSON.stringify(checkPayload()) !== checkSig) return runCheck(true); }
@@ -4058,15 +4306,30 @@ function dsIssueCards() {
 }
 
 // ---------------------------------------------------------------- 학습 실행·상태
+function showTriggers() {
+  switchTab("train");
+  $('[data-row="c_trigger_style"]')?.scrollIntoView({ block: "center" });
+}
 async function start() {
   let clicked = Date.now() / 1000;
   if (!(await save(true, () => { clicked = Date.now() / 1000; }))) return;  // 저장 확인 대기는 사전 준비 시간에서 뺀다
+  // 일반 LoRA 트리거(2026-12-01 사용자 요청): 둘 다 비면 시작하지 않고(서버도 막음), 하나만 있으면 한 번 묻는다. 저장 뒤 값으로 본다(데이터셋 변경 시 서버가 비움)
+  if (!isSlider()) {
+    const missing = [["trigger_style", "스타일 트리거"], ["trigger_general", "일반 트리거"]].filter(([k]) => !trTags(k).length).map(([, l]) => l);
+    if (missing.length === 2) { toast("스타일 트리거와 일반 트리거가 모두 비어 있어 학습을 시작할 수 없습니다 — 트리거 설정에서 하나 이상 고르세요", true); showTriggers(); return; }
+    if (missing.length) {
+      const ok = await askConfirm("트리거가 하나만 있습니다", `${missing[0]}가 비어 있습니다.\n\n이대로 학습을 시작할까요? 트리거를 더하려면 ‘취소’를 누르고 학습 설정 탭의 트리거 설정에서 고르세요.`, "그대로 시작");
+      if (!ok) { showTriggers(); return; }
+      clicked = Date.now() / 1000;
+    }
+  }
   let r;
   // 경과 시간은 시작 버튼을 누른 시각부터(저장·점검도 사전 준비에 넣는다). 확인 창에서 기다린 시간은 빼려고 답한 시각으로 다시 적는다
   const body = { config_path: S.configPath, extra_args: S.extraArgs, resume: S.resume, clicked };
   for (;;) {  // 서버가 설정 오류 → 같은 이름 결과 순서로 묻는다. 답을 받으면 그 표시를 붙여 다시 보낸다
     try { r = await api("/api/start", body); break; }
     catch (e) {
+      if (e.data?.no_trigger) { toast(e.message, true); showTriggers(); return; }
       if (e.data?.issues && !body.force) {
         if (!confirmBox(`설정 오류:\n- ${e.data.issues.join("\n- ")}\n\n그래도 시작할까요?`)) { switchTab("run"); runCheck(); return; }
         body.force = true; body.clicked = Date.now() / 1000; continue;
@@ -4173,7 +4436,7 @@ document.addEventListener("change", e => { if (e.target.id === "shutAfter" || e.
 // ---------------------------------------------------------------- 연속 학습(2026-11-15 사용자 요청)
 // 서버 TrainQueue 가 목록·진행을 갖고(.moss_queue.json), 화면은 상태 조회(st.queue)로 그린다. 목록을 바꾸면 바로 서버에 보낸다
 const Q_STATUS = { wait: ["대기", ""], running: ["학습 중", "run"], done: ["완료", "ok"], error: ["오류", "bad"], stopped: ["중지됨", "warn"], unknown: ["결과 모름", "warn"] };
-const QQ = { sig: "", add: "", res: "", states: {} };
+const QQ = { sig: "", add: "", res: "", states: {}, busy: false };
 // 이어하기 지점(중지한 학습)도 항목으로 넣는다(2026-11-15 사용자 요청): 설정마다 /api/resume_states 를 30초 기억
 function queueStates(cp) {
   const c = QQ.states[cp];
@@ -4188,12 +4451,18 @@ const qStateText = x => `이어하기: ${x.name.replace(/-state$/, "")} · 스�
 async function queueAddResume(cp, path, anchor) {
   const items = (S.st?.queue?.items || []).map(i => ({ id: i.id, config: i.config }));
   if ((S.st?.queue?.items || []).some(i => i.status === "wait" && samePath(i.resume || "", path))) { toast("이 지점은 이미 연속 학습 목록에 있습니다", true, anchor); return; }
+  if (S.st?.running) return queueAppend(cp, path, anchor);
   if (await queueSet([...items, { config: cp, resume: path }])) toast("연속 학습 목록 끝에 넣었습니다(실행 탭)", false, anchor);
 }
 function renderQueue(st) {
   const box = $("#runQueue"); if (!box) return;
   const q = st?.queue || { items: [], active: false, note: "" };
-  const sig = JSON.stringify([q, S.configs, S.kinds && Object.keys(S.kinds).length, !!st?.running, !!st?.shutdown_after, QQ.add, QQ.res, QQ.picked ? "" : S.configPath]);
+  // 지금 학습의 진행률은 목록을 다시 그리지 않고 글자만 바꾼다(스텝마다 다시 그리면 누르던 단추가 사라짐)
+  const p = st?.progress || {};
+  const prog = !st?.running ? "" : st.stopping ? " · 중단 지점 저장 중" : p.total ? ` · 스텝 ${p.step.toLocaleString()}/${p.total.toLocaleString()} (${p.pct}%)` : " · 사전 준비";
+  const showProg = () => box.querySelectorAll(".q-prog").forEach(el => { el.textContent = prog; });
+  showProg();
+  const sig = JSON.stringify([q, S.configs, S.kinds && Object.keys(S.kinds).length, !!st?.running, st?.running ? st.config : "", !!st?.shutdown_after, QQ.add, QQ.res, QQ.picked ? "" : S.configPath]);
   if (sig === QQ.sig || box.contains(document.activeElement) && document.activeElement.tagName === "SELECT") return;
   QQ.sig = sig;
   const configs = S.configs || [];
@@ -4211,22 +4480,30 @@ function renderQueue(st) {
     const t = it.started ? new Date(it.started * 1000) : null, pad = v => String(v).padStart(2, "0");
     return `<div class="q-row ${it.status}" title="${esc(it.config)}">
       <span class="q-n">${n + 1}</span>${kind}<span class="q-name">${esc(cfgName(it.config))}</span>${it.resume ? `<span class="q-kind q-res" title="${esc(it.resume)}">이어하기 ${esc((it.resume.split(/[\\/]/).pop() || "").replace(/-state$/, "").replace(/^.*-step0*(\d+)$/, "스텝 $1").replace(/^.*-0*(\d+)$/, "에포크 $1"))}</span>` : ""}
-      <span class="q-st ${cls}">${label}${t ? ` · ${pad(t.getHours())}:${pad(t.getMinutes())}` : ""}</span>
+      <span class="q-st ${cls}">${label}${t ? ` · ${pad(t.getHours())}:${pad(t.getMinutes())}` : ""}${it.status === "running" ? `<span class="q-prog"></span>` : ""}</span>
       <span class="q-acts">${it.status === "wait" ? `<button class="btn small" data-qmove="${it.id}:-1" ${n <= firstWait ? "disabled" : ""} title="위로">▲</button><button class="btn small" data-qmove="${it.id}:1" ${n === q.items.length - 1 ? "disabled" : ""} title="아래로">▼</button>` : ""}
       ${canEdit ? `<button class="btn small" data-qdel="${it.id}" title="목록에서 뺍니다(설정 파일은 그대로)">✕</button>` : ""}</span>
       ${it.error ? `<div class="q-err">${esc(it.error)}</div>` : ""}</div>`;
   }).join("");
-  box.innerHTML = `${rows || `<div class="empty" style="padding:8px 0">목록이 비었습니다 — 아래에서 저장된 설정을 더하세요</div>`}
+  // 실행 탭의 '학습 시작'으로 돌린 학습은 목록에 없으므로 맨 위에 따로 보인다
+  let now = "";
+  if (st?.running && st.config && !q.items.some(i => i.status === "running")) {
+    const cp = configs.find(c => samePath(c, st.config)) || st.config;
+    now = `<div class="q-row running" title="${esc(cp)}"><span class="q-n">▶</span>${cfgKind(cp) === "slider" ? `<span class="q-kind">슬라이더</span>` : ""}<span class="q-name">${esc(cfgName(cp))}</span><span class="q-st run">학습 중<span class="q-prog"></span></span></div>`;
+  }
+  const empty = now ? "이어서 학습할 설정을 아래에서 더하세요" : "목록이 비었습니다 — 아래에서 저장된 설정을 더하세요";
+  box.innerHTML = `${now}${rows || `<div class="empty" style="padding:8px 0">${empty}</div>`}
     <div class="q-add"><select id="qAddSel">${configs.map(p => `<option value="${esc(p)}" ${p === QQ.add ? "selected" : ""}>${cfgKind(p) === "slider" ? "[슬라이더] " : ""}${esc(cfgName(p))}</option>`).join("")}</select>
-      ${resSel}<button class="btn small" id="qAdd">추가</button></div>
+      ${resSel}<button class="btn small" id="qAdd" ${QQ.busy ? "disabled" : ""} title="${st?.running ? "점검한 뒤 목록에 넣고, 지금 학습이 끝나면 이어서 학습합니다" : "목록 끝에 넣습니다"}">${QQ.busy ? "점검 중…" : st?.running ? "이어서 학습에 추가" : "추가"}</button></div>
     ${resWarn ? `<div class="q-err">이 지점: ${esc(resWarn)} — 시작 전 점검에서 막힙니다</div>` : ""}
     ${q.note ? `<div class="q-note">${esc(q.note)}</div>` : ""}
     <div class="q-btns">${q.active
       ? `<button class="btn" id="qPause" title="지금 학습은 끝까지 하고, 그 뒤로는 시작하지 않습니다">지금 학습 뒤 멈춤</button>`
-      : `<button class="btn primary" id="qStart" ${wait && !st?.running ? "" : "disabled"} title="${st?.running ? "지금 학습이 끝난 뒤 시작할 수 있습니다" : wait ? "대기 항목을 위에서부터 차례로 학습합니다" : "대기 중인 학습이 없습니다"}">연속 학습 시작 (${wait}개)</button>`}
+      : `<button class="btn primary" id="qStart" ${wait ? "" : "disabled"} title="${!wait ? "대기 중인 학습이 없습니다" : st?.running ? "지금 학습이 끝나면 대기 항목을 위에서부터 차례로 학습합니다" : "대기 항목을 위에서부터 차례로 학습합니다"}">${st?.running ? "지금 학습 뒤 이어서 학습" : "연속 학습 시작"} (${wait}개)</button>`}
       ${ended ? `<button class="btn small" id="qClear" title="끝난 항목을 목록에서 지웁니다(결과 파일은 그대로)">끝난 항목 지우기</button>` : ""}</div>
     <label class="shut-row"><label class="switch"><input type="checkbox" id="qShut" ${st?.shutdown_after ? "checked" : ""}><span></span></label>모두 끝나면 PC 끄기<span class="sub">위 '학습이 끝나면 PC 끄기'와 같은 스위치 · 연속 학습이면 마지막 뒤에 끔</span></label>
     <div class="help" style="margin:4px 0 0">각 항목은 <b>저장된 설정 파일</b> 그대로 학습합니다(화면에서 고치고 저장하지 않은 값은 들어가지 않음). 중지한 학습은 설정 옆 칸에서 이어하기 지점을 고르면 그 지점부터 이어 학습합니다(결과 탭의 '연속 학습에 넣기'도 같음). 앞 학습이 오류로 끝나도 다음으로 가고, '중지'를 누르면 연속 학습도 멈춥니다. 다음 학습은 이 앱이 시작하므로 연속 학습 중에는 앱 창을 닫지 마세요.</div>`;
+  showProg();
 }
 async function queueSet(items) {
   try { const r = await api("/api/queue", { action: "set", items }); if (S.st) { S.st.queue = r; QQ.sig = ""; renderQueue(S.st); } return true; }
@@ -4238,18 +4515,38 @@ async function queueStart() {
     if (inQueue && !(await askConfirm("저장 안 된 변경", `지금 화면의 설정(${cfgName(S.configPath)})에 저장 안 된 변경이 있습니다. 연속 학습은 저장된 파일로 학습합니다.\n\n저장하고 시작할까요?`, "저장하고 시작"))) return;
     if (inQueue && !(await save(true))) return;
   }
-  let body = { action: "start" };
+  const running = !!S.st?.running;
+  if (await queuePost({ action: "start" }, "연속 학습을 시작하지 않았습니다", "연속 학습 시작 실패")) {
+    toast(running ? "지금 학습이 끝나면 이어서 학습합니다" : "연속 학습을 시작했습니다"); poll();
+  }
+}
+// 학습 중 '추가': 서버가 점검해 통과한 것만 넣고 대기열을 켠다
+async function queueAppend(cp, resume, anchor) {
+  if (QQ.busy) return false;
+  if (hasChanges() && samePath(cp, S.configPath)) {
+    if (!(await askConfirm("저장 안 된 변경", `지금 화면의 설정(${cfgName(cp)})에 저장 안 된 변경이 있습니다. 연속 학습은 저장된 파일로 학습합니다.\n\n저장하고 넣을까요?`, "저장하고 넣기"))) return false;
+    if (!(await save(true))) return false;
+  }
+  const redraw = () => { QQ.sig = ""; if (S.st) renderQueue(S.st); };
+  QQ.busy = true; redraw();
+  try {
+    if (!(await queuePost({ action: "add", config: cp, resume: resume || null }, "목록에 넣지 않았습니다", "목록에 넣지 못했습니다"))) return false;
+  } finally { QQ.busy = false; redraw(); }
+  toast("목록에 넣었습니다 — 지금 학습이 끝나면 이어서 학습합니다", false, anchor); poll(); return true;
+}
+// 점검이 있는 연속 학습 요청(start·add): 설정 오류는 알리고, 같은 이름 결과는 물어보고 다시 보낸다
+async function queuePost(body, refusedTitle, failText) {
   for (;;) {
-    try { const r = await api("/api/queue", body); if (S.st) { S.st.queue = r; QQ.sig = ""; renderQueue(S.st); } toast("연속 학습을 시작했습니다"); poll(); return; }
+    try { const r = await api("/api/queue", body); if (S.st) { S.st.queue = r; QQ.sig = ""; renderQueue(S.st); } return true; }
     catch (e) {
       const d = e.data || {};
-      if (d.problems) { await askConfirm("연속 학습을 시작하지 않았습니다", `설정 오류가 있습니다:\n- ${d.problems.join("\n- ")}\n\n고친 뒤 다시 시작하세요.`, "확인"); return; }
+      if (d.problems) { await askConfirm(refusedTitle, `설정 오류가 있습니다:\n- ${d.problems.join("\n- ")}\n\n고친 뒤 다시 하세요.`, "확인"); return false; }
       if (d.conflicts && !body.overwrite) {
         const lines = d.conflicts.map(c => `- ${c.config}: '${c.name}' LoRA ${c.models || 0}개 · 샘플 ${c.samples || 0}장${c.states ? ` · 상태 ${c.states}개` : ""}`);
-        if (!(await askConfirm("같은 이름의 학습 결과가 있습니다", `${lines.join("\n")}\n\n계속하면 같은 이름의 LoRA 를 덮어씁니다.`, "덮어쓰고 시작"))) return;
-        body = { action: "start", overwrite: true }; continue;
+        if (!(await askConfirm("같은 이름의 학습 결과가 있습니다", `${lines.join("\n")}\n\n계속하면 같은 이름의 LoRA 를 덮어씁니다.`, body.action === "add" ? "덮어쓰기로 넣기" : "덮어쓰고 시작"))) return false;
+        body = { ...body, overwrite: true }; continue;
       }
-      toast("연속 학습 시작 실패: " + e.message, true); return;
+      toast(`${failText}: ${e.message}`, true); return false;
     }
   }
 }
@@ -4263,6 +4560,7 @@ document.addEventListener("click", async e => {
     const v = $("#qAddSel")?.value, res = $("#qResSel")?.value || "";
     if (!v) return;
     if (res) { await queueAddResume(v, res, e.target.closest("#qAdd")); QQ.res = ""; QQ.sig = ""; if (S.st) renderQueue(S.st); return; }
+    if (S.st?.running) { queueAppend(v, "", e.target.closest("#qAdd")); return; }
     queueSet([...items(), { config: v }]); return;
   }
   const del = e.target.closest("[data-qdel]");
@@ -4439,7 +4737,7 @@ async function poll() {
     if (st.running && tick % 10 === 0) { refreshOutputs(); if (!S.runs.length || tick % 30 === 0) refreshRuns(); }
     if (lastRunning && !st.running) {
       refreshRuns(); refreshOutputs(); runCheck(); refreshResume(); refreshTrainRuns();
-      if (st.exit_code === "중지됨") toast(st.saved_state ? "중단 지점을 저장했습니다 — 실행 탭의 '이어서 학습'에서 고르면 이어집니다" : "저장 없이 중지했습니다");
+      if (st.exit_code === "중지됨") toast(st.saved_state ? "중단 지점을 저장했습니다 — 실행 탭의 '이어서 학습'에서 고르면 이어집니다" + (st.cleaned?.length ? ` (이전 중단 지점 ${st.cleaned.length}개 삭제)` : "") : "저장 없이 중지했습니다");
       else if (st.cleaned?.length) toast(`이어하기를 끝까지 마쳐 중단 지점 ${st.cleaned.length}개를 지웠습니다`);
     }
     lastRunning = S.running = st.running;
@@ -4569,7 +4867,7 @@ const SAMPLE_PARTS_RE = /_(e\d{6}|\d{6})_(\d+)_\d{14}(?:_\d+)?\.[^.]+$/;  // <�
 
 // ---------------------------------------------------------------- 결과 탭: 실행 목록 (Fizgig 의 Runs 참고)
 // UI 로 시작한 학습마다 카드 하나(ui_logs/train_<시각>.log). 샘플 미리보기로 어떤 실행이었는지 보여 주고, 이어하기·에포크 비교·메모·
-// 이 설정으로 다시 시작·삭제(휴지통)를 둔다. 샘플 전체는 모니터 탭에 있다.
+// 이 설정 불러오기·삭제(휴지통)를 둔다. 샘플 전체는 모니터 탭에 있다.
 const RN = { runs: null, err: "", panel: {}, sig: "", refresh: null, ratingSaves: new Set(), short: false };
 const isShortRun = r => r.step == null && r.status !== "running" && r.status !== "broken";  // 학습 단계 전에 끝난 실행(설정 오류 등)
 const RUN_BADGE = { running: ["학습 중", "run"], done: ["완료", "done"], stopped: ["중지됨", "stop"], error: ["오류", "err"], ended: ["중단됨", "end"], broken: ["기록 오류", "err"] };
@@ -4595,6 +4893,24 @@ function runDurationHtml(seconds) {
 }
 const fmtWhen = t => { const d = new Date(t * 1000), p = v => String(v).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 const colName = c => (/^e\d+$/.test(c) ? `에포크 ${+c.slice(1)}` : +c === 0 ? "학습 전" : `스텝 ${+c}`);
+// 그림(쌍 슬라이더면 쌍) 한 장을 본 횟수 = 반복 × 에포크. 배치와 무관하고, 중간에 멈췄으면 진행한 스텝만큼만 센다.
+function runSeen(r) {
+  const counts = (r.repeats || []).map(x => +x.count).filter(n => n > 0);
+  const spe = r.steps_per_epoch, epochs = r.epoch?.[1] ?? r.max_epochs;
+  const total = r.total ?? r.step;
+  const planned = spe > 0 && total > 0 ? total / spe : epochs > 0 ? +epochs : null;
+  if (!counts.length || planned == null || r.step == null) return null;
+  const done = spe > 0 ? r.step / spe : total > 0 ? planned * r.step / total : 0;
+  const num = v => (Math.round(v * 10) / 10).toLocaleString();
+  const text = n => {
+    const lo = num(Math.min(...counts) * n), hi = num(Math.max(...counts) * n);
+    return `${lo === hi ? lo : `${lo}~${hi}`}회`;
+  };
+  const all = text(planned), now = text(done);
+  const folders = r.repeats.filter(x => +x.count > 0).map(x =>
+    `${String(x.image_dir).split(/[\\/]/).filter(Boolean).pop() || "폴더"}: ${num(x.count * planned)}회`);
+  return { all, now: now === all ? null : now, folders: folders.length > 1 ? folders : [] };
+}
 function runCardHtml(r) {
   const [label, cls] = RUN_BADGE[r.status] || [r.status, "end"];
   if (r.status === "broken") return `<div class="run-card"><div class="run-head"><span class="rbadge ${cls}">${label}</span><b>${esc(r.id)}</b></div><div class="run-sub">${esc(r.error || "")}</div></div>`;
@@ -4606,20 +4922,26 @@ function runCardHtml(r) {
   const stepProgress = r.total != null && r.step != null && r.step !== r.total
     ? `<small class="run-setting-detail">진행 ${formatSteps(r.step, batch > 1 ? batch : null)}</small>` : "";
   const repeats = r.repeats || [];
-  const repeatText = repeats.map(({ image_dir, count }, i) => {
+  const repeatText = repeats.map(({ image_dir, image_count, count }, i) => {
     const name = image_dir.split(/[\\/]/).filter(Boolean).pop() || `폴더 ${i + 1}`;
-    return `<span title="${esc(image_dir)}">${repeats.length > 1 ? `${esc(name)} ` : ""}×${esc(count)}</span>`;
+    const images = image_count == null ? "" : `(${esc(image_count)}장)`;
+    return `<span title="${esc(image_dir)}">${esc(name)}${images}×${esc(count)}${i < repeats.length - 1 ? "," : ""}</span>`;
   }).join("");
   const batchLabel = batchSizes.length ? (repeatText ? "배치 / 반복" : "배치") : "반복";
   const batchValues = [batchSizes.length && `<span>${esc(batchSizes.join(", "))}</span>`,
     repeatText && `<span class="run-setting-repeat">${repeatText}</span>`].filter(Boolean).join('<span aria-hidden="true">/</span>');
   const lr = typeof r.lr === "number" ? RUN_LR_FORMAT.format(r.lr) : r.lr;
+  const seen = runSeen(r);
+  const seenValue = seen && `${seen.all}${seen.now ? `<small class="run-setting-detail">진행 ${seen.now}</small>` : ""}`;
+  const seenHelp = "그림 한 장을 본 횟수(반복 × 에포크). 배치와 무관합니다. 폴더마다 반복이 다르면 범위로 보여 줍니다."
+    + (seen?.folders.length ? `\n${seen.folders.join("\n")}` : "");
   const settings = [
     r.lokr_factor != null ? ["LoKr Factor", esc(r.lokr_factor)] : ["Rank / Alpha", r.rank != null && `${esc(r.rank)} / ${esc(r.alpha ?? "–")}`],
     ["학습률", esc(lr)],
     [batchLabel, batchValues && `<span class="run-setting-values">${batchValues}</span>`],
     [r.total != null ? "총 스텝" : "스텝", totalSteps != null && `${formatSteps(totalSteps, batch > 1 ? batch : null)}${stepProgress}`, batchHelp],
     ["에포크", r.epoch && `${esc(r.epoch[0])} / ${esc(r.epoch[1])}`],
+    [r.slider ? "자료당 횟수" : "그림당 횟수", seenValue, seenHelp],
     ["로스", esc(r.loss)],
   ].filter(([, value]) => value).map(([name, value, tip]) =>
     `<div class="run-setting"${tip ? ` title="${esc(tip)}"` : ""}><dt>${name}</dt><dd>${value}</dd></div>`).join("");
@@ -4632,7 +4954,7 @@ function runCardHtml(r) {
     r.duration_incomplete && "이전 실행 시간 기록 없음"].filter(Boolean).join(" · ");
   const st = r.state, running = S.running || r.status === "running";
   const contTip = !st ? "이 실행의 이어하기 지점이 없습니다(중지 버튼으로 멈춘 학습만 남습니다)" : running ? "학습 중에는 이어할 수 없습니다" : "이 지점에서 이 실행의 설정으로 이어 학습하도록 실행 탭에 골라 둡니다(시작은 직접 누름)";
-  const prev = (r.previews || []).map(x => `<figure data-zoom="${esc(x.path)}" title="P${x.idx + 1} · ${colName(x.col)}"><img loading="lazy" src="${thumbUrl(x.path)}" alt=""><figcaption>P${x.idx + 1}</figcaption></figure>`).join("");
+  const prev = (r.previews || []).map(x => `<figure data-runsample="${esc(x.path)}" title="P${x.idx + 1} · ${colName(x.col)}"><img loading="lazy" src="${thumbUrl(x.path)}" alt=""><figcaption>P${x.idx + 1}</figcaption></figure>`).join("");
   const panel = RN.panel[r.id];
   const grade = Number.isInteger(r.rating) && RUN_GRADES[r.rating] ? r.rating : 0;
   const ratingOpen = panel === "rate", ratingId = `run-rating-${esc(r.id)}`;
@@ -4669,7 +4991,7 @@ function runCardHtml(r) {
       <button class="btn" data-runact="royale" ${r.models.length ? "" : "disabled"} title="이 실행의 에포크 LoRA 를 같은 조건으로 그려 비교합니다">에포크 비교</button>
       <button class="btn${panel === "files" ? " on" : ""}" data-runact="files">파일</button>
       <button class="btn${panel === "notes" ? " on" : ""}" data-runact="notes">${r.notes ? "메모 ●" : "메모"}</button>
-      <button class="btn primary" data-runact="again" ${r.config_exists ? "" : "disabled"} title="${r.config_exists ? "이 실행의 설정 파일을 불러옵니다. 학습 당시와 달라졌으면 되돌릴지 묻습니다(시작은 직접 누름)" : "설정 파일이 없습니다"}">이 설정으로 다시 시작</button>
+      <button class="btn primary" data-runact="again" ${r.config_exists ? "" : "disabled"} title="${r.config_exists ? "이 실행의 설정 파일을 불러옵니다. 학습 당시와 달라졌으면 되돌릴지 묻습니다(시작은 직접 누름)" : "설정 파일이 없습니다"}">이 설정 불러오기</button>
       <button class="btn danger" data-runact="del" ${r.status === "running" ? "disabled" : ""}>실행 삭제…</button>
     </div>
     ${panel === "notes" ? `<div class="run-panel"><textarea data-runnotes rows="3" placeholder="무엇을 시험했고 결과가 어땠는지…">${esc(r.notes || "")}</textarea><span class="help" data-runsaid></span></div>` : ""}
@@ -4726,7 +5048,7 @@ async function runContinue(r) {
   }
   await refreshResume();
   const x = (S.resumeStates || []).find(y => samePath(y.path, r.state.path));
-  if (!x) { toast("지금 설정의 출력 폴더에서 이 이어하기 지점을 찾지 못했습니다", true); return; }
+  if (!x) { toast("지금 설정에서 이 이어하기 지점을 찾지 못했습니다(출력 폴더나 출력 이름이 바뀌었는지 확인하세요)", true); return; }
   S.resume = x.path; renderResume(); updateCmd(); switchTab("run");
   toast(x.total && x.step >= x.total ? "이미 끝까지 학습한 지점입니다 — 더 하려면 학습 설정에서 에포크를 늘린 뒤 '이어서 학습'을 누르세요"
     : `${x.name.replace(/-state$/, "")} 에서 이어 학습하도록 골랐습니다 — '이어서 학습'을 누르면 시작합니다`);
@@ -4782,6 +5104,8 @@ $("#pane-results").addEventListener("keydown", e => {
   runRatingButton(id)?.focus();
 });
 $("#pane-results").addEventListener("click", async e => {
+  const s = e.target.closest("[data-runsample]");
+  if (s) return openRunSV(s.closest("[data-run]").dataset.run, s.dataset.runsample);
   const b = e.target.closest("[data-runact], [data-runrate]"); if (!b) return;
   const r = runById(b.closest("[data-run]").dataset.run); if (!r) return;
   if (b.dataset.runrate) return rateRun(r, +b.dataset.runrate, b.closest(".run-rating-options"));
@@ -5194,6 +5518,7 @@ function sampleMatrix(g) {
     const p = M ? Math.floor(x.idx / M) : x.idx, j = M ? x.idx % M : 0, rk = `${p}:${j}`;
     if (!rows.has(rk)) rows.set(rk, { key: rk, p, j });
     cells.set(`${rk}|${x.col}`, x.f);  // 시각 순이라 같은 칸은 마지막(최신) 것이 남는다
+    if (x.f.loss != null) cols.get(x.col).loss = x.f.loss;
   }
   return {
     name: g.name, slider: M ? g.slider.multipliers : null, hidden: start, truncated: g.sample_count > g.samples.length,
@@ -5203,8 +5528,10 @@ function sampleMatrix(g) {
 }
 const colLabel = c => (c.kind === "first" ? "학습 전" : c.kind === "epoch" ? `에포크 ${c.n}` : `스텝 ${c.n}`);
 const colShort = c => (c.kind === "first" ? "학습 전" : String(c.n));
+// 에포크 평균 로스(서버 add_epoch_loss). 기록이 없으면 아무것도 붙이지 않는다
+const lossTag = v => (v == null ? "" : `<span class="ep-loss" title="이 에포크의 평균 로스">${v.toFixed(3)}</span>`);
 function rowInfo(mx, r) {
-  const it = promptList()[r.p];
+  const it = (mx.prompts || promptList())[r.p];
   const w = parseInt(it?.w) || 1024, h = parseInt(it?.h) || 1024;
   return { tag: `P${r.p + 1}${mx.slider ? ` ×${mx.slider[r.j]}` : ""}`, text: it ? promptMiniText(it) : "(프롬프트 파일에 이 번호가 없습니다)", ar: `${w} / ${h}`, size: `${w}×${h}` };
 }
@@ -5229,7 +5556,7 @@ function renderMonSamples(force) {
   if (!body || (!force && !$("#pane-monitor").classList.contains("on") && !$("#sv").hidden)) return;
   const g = monGroup(), plist = promptList().map(it => [promptMiniText(it), it.w, it.h]);
   if (g && RF.out !== g.name) refsLoad().then(() => { MS.sig = ""; renderMonSamples(); });  // 비교 그림은 학습 이름마다
-  const sig = JSON.stringify([g?.name, g?.samples?.map(f => f.path + f.mtime), MS.size, MS.every, MS.base, MS.heat, HM.op, RF.mon, !!S.st?.running, S.st?.epoch, S.cfg?.sample_every_n_epochs, plist]);
+  const sig = JSON.stringify([g?.name, g?.samples?.map(f => f.path + f.mtime + (f.loss ?? "")), MS.size, MS.every, MS.base, MS.heat, HM.op, RF.mon, !!S.st?.running, S.st?.epoch, S.cfg?.sample_every_n_epochs, plist]);
   if (!force && sig === MS.sig) return;
   MS.sig = sig;
   if (!g) { MS.mx = null; head.innerHTML = `<b>샘플</b>`; body.innerHTML = `<div class="empty">출력 폴더를 읽지 못했습니다</div>`; return; }
@@ -5264,7 +5591,7 @@ function renderMonSamples(force) {
   const heatAttr = (f, rk) => { const b = firstCol && mx.cells.get(`${rk}|${firstCol}`); return b && b.path !== f.path ? ` data-hp="${esc(f.path)}" data-hb="${esc(b.path)}"` : ""; };
   let h = `<div class="mx${stk ? " stk" : ""}" style="grid-template-columns:200px ${order.map(c => c === "REF" ? `${MS.size}px` : `${colW}px`).join(" ")}; --cw:${colW}px"><div class="mh corner">프롬프트 \\ ${unit}</div>`;
   h += order.map(c => c === "REF" ? `<div class="mh ref rf" title="누르면 그 줄의 비교 그림을 고릅니다. 샘플을 크게 보면 이 그림과 나란히 나옵니다">비교 그림</div>`
-    : `<div class="mh${c.key === latest ? " latest" : ""}${stk && c === shown[0] ? " s1" : ""}" title="${colLabel(c)}">${c.key === latest ? "최신 " : ""}${colShort(c)}</div>`).join("");
+    : `<div class="mh${c.key === latest ? " latest" : ""}${stk && c === shown[0] ? " s1" : ""}" title="${colLabel(c)}">${c.key === latest ? "최신 " : ""}${colShort(c)}${lossTag(c.loss)}</div>`).join("");
   if (mx.slider) {
     // 슬라이더: 같은 프롬프트의 배율(−1, 1 …)을 두 줄로 나누지 않고 한 칸에 나란히. 그림을 누르면 그 배율 줄의 크게 보기
     for (const p of pSet) {
@@ -5315,15 +5642,31 @@ $("#msBody").addEventListener("click", e => {
 });
 
 // 크게 보기: 한 프롬프트의 모든 에포크를 아래 띠로 보여 주고 ← → 로 넘긴다(행렬의 간격 설정과 무관하게 모든 칸)
-const SV = { row: null, col: null };
-function openSV(row, col) { SV.row = row; SV.col = col; $("#sv").hidden = false; renderSV(); $("#sv").focus(); }
-function closeSV() { $("#sv").hidden = true; SV.row = SV.col = null; }
+// SV.mx: 결과 탭에서 연 실행의 행렬(그 실행의 샘플·프롬프트·비교 그림). 없으면 모니터의 지금 행렬(MS.mx)
+const SV = { row: null, col: null, mx: null };
+const svMx = () => SV.mx || MS.mx;
+function openSV(row, col, mx = null) { SV.mx = mx; SV.row = row; SV.col = col; $("#sv").hidden = false; renderSV(); $("#sv").focus(); }
+function closeSV() { $("#sv").hidden = true; SV.row = SV.col = SV.mx = null; }
+// 결과 탭의 샘플 미리보기 → 모니터와 같은 크게 보기에서 그 그림부터
+async function openRunSV(id, path) {
+  let g;
+  try { g = await api("/api/train_runs/samples?id=" + encodeURIComponent(id)); }
+  catch (e) { toast("샘플을 읽지 못했습니다: " + e.message, true); return; }
+  const mx = sampleMatrix(g);
+  const hit = [...mx.cells].find(([, f]) => f.path === path);
+  if (!hit) { toast("이 샘플 파일을 찾을 수 없습니다", true); return; }
+  mx.prompts = g.prompts == null ? [] : g.prompts.split(/\r?\n/).filter(l => l.trim() && l[0] !== "#").map(l => parsePromptLine(l.trim())).filter(it => promptSafe(it.prompt));
+  try { mx.refs = (await api("/api/refs?output=" + encodeURIComponent(g.name))).monitor || {}; } catch (e) { mx.refs = {}; }
+  if (!$("#pane-results").classList.contains("on")) return;  // 읽는 동안 다른 탭으로 갔으면 열지 않는다
+  const [row, col] = hit[0].split("|");
+  openSV(row, col, mx);
+}
 // 슬라이더(2026-11-14 사용자 요청): 크게 보기도 한 프롬프트의 배율별 그림(−1 | 1 …)을 모두 나란히 보여 준다.
 // 줄 키는 그대로 'p:j' 지만 슬라이더면 같은 p 의 줄 전부가 한 화면이고, ↑↓ 는 프롬프트 단위로 옮긴다
 const svSibs = (mx, r) => (mx.slider ? mx.rows.filter(x => x.p === r.p) : [r]);
 const svHas = (mx, r, col) => svSibs(mx, r).some(x => mx.cells.has(`${x.key}|${col}`));
 function renderSV() {
-  const mx = MS.mx, box = $("#sv");
+  const mx = svMx(), box = $("#sv");
   const r = mx?.rows.find(x => x.key === SV.row);
   if (!r || !svHas(mx, r, SV.col)) { closeSV(); return; }
   const sibs = svSibs(mx, r), pair = !!mx.slider;
@@ -5332,7 +5675,7 @@ function renderSV() {
   const i = have.indexOf(c), f = cellOf(r, SV.col) || sibs.map(x => cellOf(x, SV.col)).find(Boolean);
   box.style.setProperty("--ar", ri.ar);
   // 비교 그림(2026-11-20): 그 프롬프트에 고른 그림이 있으면 왼쪽에 나란히. 히트맵은 학습 전 샘플(같은 시드)과의 차이
-  const ref = RF.mon[r.p], firstCol = mx.cols.find(x => x.kind === "first")?.key;
+  const ref = (mx.refs || RF.mon)[r.p], firstCol = mx.cols.find(x => x.kind === "first")?.key;
   const heatOf = (x, ff) => { const b = firstCol && cellOf(x, firstCol); return b && b.path !== ff.path ? ` data-hp="${esc(ff.path)}" data-hb="${esc(b.path)}" data-full="1" data-t="${ff.mtime}"` : ""; };
   const refFig = ref ? `<figure data-sv="bg" class="ref"><img src="${imgUrl(ref)}" alt="" title="${esc(ref)}"><figcaption>비교 그림</figcaption></figure>` : "";
   const stage = pair || ref
@@ -5357,7 +5700,7 @@ function renderSV() {
   for (const n of [have[i - 1], have[i + 1]]) if (n) for (const x of sibs) { const ff = cellOf(x, n.key); if (ff) new Image().src = imgUrl(ff.path) + `&t=${ff.mtime}`; }
 }
 function svStep(dc, dr) {
-  const mx = MS.mx; if (!mx) return;
+  const mx = svMx(); if (!mx) return;
   const cur = mx.rows.find(x => x.key === SV.row); if (!cur) return;
   if (dc) {
     const have = mx.cols.filter(x => svHas(mx, cur, x.key)), i = have.findIndex(x => x.key === SV.col), n = have[i + dc];
@@ -5604,7 +5947,12 @@ async function applyFolders(folders, mode) {
     }
   }
   renderLeft();
-  if (await save(true)) { P.sel = null; P.info = null; renderPicker(); toast(`이미지 폴더 ${S.ds.subsets.length}개로 저장했습니다 — 오른쪽에서 점검 결과를 확인하세요`); }
+  const hadTriggers = DS_TRIGGER_KEYS.some(k => trTags(k).length);
+  if (await save(true)) {
+    P.sel = null; P.info = null; renderPicker();
+    const cleared = hadTriggers && !DS_TRIGGER_KEYS.some(k => trTags(k).length);
+    toast(`이미지 폴더 ${S.ds.subsets.length}개로 저장했습니다 — ` + (cleared ? "트리거를 모두 비웠으니 학습 설정 탭의 트리거 설정에서 새로 고르세요" : "오른쪽에서 점검 결과를 확인하세요"));
+  }
 }
 function pickerClick(e) {
   const t = e.target.closest("[data-pktab],[data-pkset],[data-pkpath],[data-pknav],[data-pkapply],button");
@@ -5822,7 +6170,7 @@ function trChipsHtml(key) {
 function trFieldHtml(f, id) {
   return `<div class="tr-box" data-tr-field="${f.k}"><div class="tg"><span class="tr-chips">${trChipsHtml(f.k)}</span>${f.pick
     ? `<button type="button" class="btn small" id="${id}" data-tr-pick="${f.k}" aria-label="${esc(f.l)} 추가">＋ 추가</button>`
-    : `<input class="tr-in" type="text" id="${id}" data-tr-input="${f.k}" placeholder="태그 입력 후 Enter" spellcheck="false" autocomplete="off">`}</div></div>`;
+    : `<input class="tr-in" type="text" id="${id}" data-tr-input="${f.k}"${f.ac ? " data-tr-ac" : ""} placeholder="태그 입력 후 Enter" spellcheck="false" autocomplete="off">`}</div></div>`;
 }
 function trSet(changes) {
   if (!Object.keys(changes).length) return;
@@ -5874,6 +6222,8 @@ function trCommit(input) {
 const trPicker = $("#triggerPicker");
 let trPick;
 async function trOpen(key) {
+  // 그림 목록은 저장된 dataset.toml 에서 읽으므로, 폴더를 바꾸고 저장 전이면 먼저 저장해 새 데이터셋의 그림을 보여 준다
+  if (dsSig() !== S.dsOrigSig && !(await save(true))) return;
   const state = trPick = { key, folders: [], images: [], shown: GALLERY_PAGE, selected: null, tags: [] };
   const field = findF(CFG_GROUPS.find(g => g.id === "triggers").items, key);
   $("#trPickerTitle").textContent = `${field.l} 추가`;
@@ -5884,7 +6234,7 @@ async function trOpen(key) {
   $("#trPickerGrid").innerHTML = `<div class="empty">학습 그림을 읽는 중…</div>`;
   trPicker.showModal();
   try {
-    const data = await api(`/api/dataset_images?config=${encodeURIComponent(S.configPath)}`);
+    const data = await fetchDatasetImages();
     if (state !== trPick || !trPicker.open) return;
     state.folders = data.folders;
     $("#trPickerFolder").innerHTML += data.folders.map((f, i) => `<option value="${i}">${esc(f.name)} (${f.images.length})</option>`).join("");
@@ -6050,12 +6400,65 @@ function tgAcDraw() {
   el.innerHTML = a.items.map((x, i) => `<div class="tg-ai${i === a.sel ? " on" : ""}" data-tgac="${i}"><i style="background:rgb(${x.color.join(",")})"></i><b>${esc(x.tag)}</b>${x.via ? `<span>← ${esc(x.via)}</span>` : ""}<em>${esc(x.cat || x.type)} ${tgCount(x.count)}</em></div>`).join("")
     + `<div class="tg-ah" id="tgAh">${it ? esc(TG.help[it.tag]?.summary ?? "도움말 읽는 중…") : ""}</div>`;
   el.hidden = false;
+  if (rc.bottom + 4 + el.offsetHeight > innerHeight) el.style.top = `${Math.max(4, rc.top - 4 - el.offsetHeight)}px`;  // 아래에 자리가 없으면 입력칸 위에
   if (it && TG.help[it.tag] === undefined) tgLoadHelp(it.tag).then(() => { if (TG.ac && TG.ac.items[TG.ac.sel]?.tag === it.tag) { const h = $("#tgAh"); if (h) h.textContent = TG.help[it.tag]?.summary || "도움말이 없는 태그입니다"; } });
 }
 function tgAcPick(i) {
   const a = TG.ac; if (!a) return;
-  a.inp.value = a.items[i].tag; tgCommit(a.inp);
+  a.inp.value = a.items[i].tag;
+  if (a.inp.dataset.trInput !== undefined) { tgAcClose(); trCommit(a.inp); } else tgCommit(a.inp);
 }
+// 설정 칸의 태그 자동완성(원본 예측에서 뺄 캡션): 철자가 캡션과 같아야 빠지므로 학습 캡션에 있는 태그를 그림 수와 함께 먼저 보이고,
+// 남는 자리에 태그 자료(단부루)를 '캡션에 없음'으로 보인다
+const DSTAGS = { key: null, list: null };
+function dsTagCounts() {
+  const key = S.configPath + "\n" + S.dsOrigSig;
+  if (DSTAGS.key !== key) {
+    DSTAGS.key = key;
+    DSTAGS.list = fetchDatasetImages().then(d => {
+      const m = new Map();
+      for (const f of d.folders) for (const img of f.images) {
+        const own = new Map(img.captions.flatMap(c => trSplit(c.replace(/\r?\n/g, ","))).map(t => [tgNorm(t), t]));
+        for (const [k, t] of own) { const e = m.get(k) || { tag: t, n: 0 }; e.n++; m.set(k, e); }
+      }
+      return m;
+    }).catch(() => { DSTAGS.key = null; return new Map(); });
+  }
+  return DSTAGS.list;
+}
+async function trAcQuery(inp) {
+  const q = tgNorm(inp.value), seq = ++TG.acSeq;
+  if (!q) { tgAcClose(); return; }
+  const [counts, db] = await Promise.all([dsTagCounts(), api(`/api/tags/complete?q=${encodeURIComponent(inp.value.trim())}&n=12`).catch(() => ({ items: [] }))]);
+  if (seq !== TG.acSeq || document.activeElement !== inp || tgNorm(inp.value) !== q) return;
+  const have = new Set(trTags(inp.dataset.trInput).map(tgNorm));
+  const rank = k => k === q ? 0 : k.startsWith(q) ? 1 : 2;
+  const own = [...counts].filter(([k]) => k.includes(q) && !have.has(k)).sort((a, b) => rank(a[0]) - rank(b[0]) || b[1].n - a[1].n).slice(0, 12);
+  tgWant(own.map(([, e]) => e.tag));
+  const items = own.map(([k, e]) => ({ tag: e.tag, color: tgColor(k).split(","), cat: `캡션 ${e.n}장`, count: 0 }));
+  for (const x of db.items) if (items.length < 12 && !counts.has(tgNorm(x.tag)) && !have.has(tgNorm(x.tag))) items.push({ ...x, cat: "캡션에 없음", count: 0 });
+  if (!items.length) { tgAcClose(); return; }
+  TG.ac = { inp, items, sel: 0 };
+  tgAcDraw();
+}
+document.addEventListener("input", e => {
+  const inp = e.target.closest?.("[data-tr-ac]"); if (!inp) return;
+  clearTimeout(TG.acTimer); TG.acTimer = setTimeout(() => trAcQuery(inp), 110);
+});
+document.addEventListener("keydown", e => {
+  const inp = e.target.closest?.("[data-tr-ac]"); if (!inp || e.isComposing) return;
+  const a = TG.ac && TG.ac.inp === inp && !$("#tgAc").hidden ? TG.ac : null;
+  if (!a) return;  // 목록이 없을 때의 Enter·쉼표는 다른 태그 칸과 같이 처리
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); a.sel = (a.sel + (e.key === "ArrowDown" ? 1 : a.items.length - 1)) % a.items.length; tgAcDraw(); }
+  else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); e.stopPropagation(); tgAcPick(a.sel); }
+  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); tgAcClose(); }
+  else if (e.key === ",") tgAcClose();  // 쓴 글 그대로 넣기
+}, true);
+document.addEventListener("focusout", e => {
+  const inp = e.target.closest?.("[data-tr-ac]"); if (!inp) return;
+  clearTimeout(TG.acTimer); TG.acSeq++;
+  if (TG.ac?.inp === inp) tgAcClose();
+});
 async function tgLoadHelp(k) {
   if (TG.help[k] !== undefined) return TG.help[k];
   try { TG.help[k] = await api(`/api/tags/help?tag=${encodeURIComponent(k)}`); } catch (e) { TG.help[k] = null; }
@@ -6188,7 +6591,7 @@ function sgGalRender() { document.querySelectorAll("[data-sggal]").forEach(el =>
 async function sgLoadImages() {
   if (G.data || G.loading || !S.configPath) return;
   G.loading = true;
-  try { G.data = await api(`/api/dataset_images?config=${encodeURIComponent(S.configPath)}`); }
+  try { G.data = await fetchDatasetImages(); }
   catch (e) { G.data = { folders: [] }; toast(e.message, true); }
   G.loading = false; G.folder = 0; sgGalRender(); renderGallery();
 }
@@ -6993,13 +7396,14 @@ async function ryHistDelete(id) {
   try { const r = await api("/api/studio/history/delete", { group: RY.group, id }); RY.hist = r.entries; if (RY.histCur === id) { RY.histCur = null; refViewsUpdate(); } ryHistRender(); }
   catch (e) { toast(e.message, true); }
 }
+const ryLossOf = path => (ST.info?.groups || []).flatMap(g => g.models).find(m => m.path === path)?.loss;
 function ryStrip() {
   const el = $("#ryStrip"); if (!el) return;
   const cur = Math.round(RY.pos);
   el.innerHTML = RY.items.map((it, i) => {
     const f = RY.imgs[it.key], pend = !RY.viewHist && RY.pending.has(it.key);
     const v = ryCurEntry()?.rate?.[it.key] || 0;
-    return `<figure class="${i === cur ? "cur" : ""}${pend ? " pending" : ""}${v > 0 ? " star" : v < 0 ? " fail" : ""}" data-rygo="${i}" title="${esc(it.name || it.label)}">${f ? `<img src="${studioSrc(f)}" alt="" loading="lazy">` : `<div class="ph">${pend ? "그리는 중" : "아직"}</div>`}<figcaption>${v > 0 ? "★ " : v < 0 ? brokenStar() + " " : ""}${esc(it.label)}</figcaption></figure>`;
+    return `<figure class="${i === cur ? "cur" : ""}${pend ? " pending" : ""}${v > 0 ? " star" : v < 0 ? " fail" : ""}" data-rygo="${i}" title="${esc(it.name || it.label)}">${f ? `<img src="${studioSrc(f)}" alt="" loading="lazy">` : `<div class="ph">${pend ? "그리는 중" : "아직"}</div>`}<figcaption>${v > 0 ? "★ " : v < 0 ? brokenStar() + " " : ""}${esc(it.label)}${lossTag(ryLossOf(it.path))}</figcaption></figure>`;
   }).join("") || `<div class="empty">고른 LoRA 가 없습니다</div>`;
 }
 function ryDraw() {
@@ -7247,6 +7651,9 @@ $("#main").addEventListener("keydown", e => {
   if (e.target.dataset.trInput !== undefined && !e.isComposing && (e.key === "Enter" || e.key === ",")) {
     e.preventDefault(); trCommit(e.target); return;
   }
+  if (e.target.dataset.snapslider !== undefined && /^Arrow/.test(e.key)) {
+    e.preventDefault(); snapSliderKey(e.target, e.key === "ArrowUp" || e.key === "ArrowRight" ? 1 : -1); return;
+  }
   if ((e.key !== "ArrowUp" && e.key !== "ArrowDown") || !e.target.closest(".spin")) return;
   e.preventDefault();
   spinValue(e.target.id, e.key === "ArrowUp" ? 1 : -1);
@@ -7288,11 +7695,13 @@ document.addEventListener("click", async e => {
   else if (b.dataset.pprestore) movePair(true);
   else if (b.dataset.ppmode) { PP.mode = b.dataset.ppmode; renderPairRight(); }
   else if (b.dataset.ppscan) scanPairSeams();
+  else if (b.dataset.mepv !== undefined) dmePvToggle(b.dataset.mepv === "1");
   else if (b.dataset.metool) { ME.tool = b.dataset.metool; document.querySelectorAll("[data-metool]").forEach(x => x.classList.toggle("on", x === b)); }
   else if (b.dataset.meundo) meUndo();
   else if (b.dataset.meauto) meAuto();
   else if (b.dataset.meclear) meClear();
   else if (b.dataset.mesave) meSave();
+  else if (b.dataset.vmasksave) dmeSave(true);
   else if (b.dataset.medel) meDelete();
   else if (b.dataset.ppsort) { PP.sortSeam = !PP.sortSeam; renderPairList(); }
   else if (b.dataset.vmore) { V.shown += GALLERY_PAGE; renderPreviewGrid(); }
@@ -7303,6 +7712,7 @@ document.addEventListener("click", async e => {
   else if (b.dataset.vamclear) amClear();
   else if (b.dataset.vlow) { V.lowOnly = !V.lowOnly; b.classList.toggle("on", V.lowOnly); V.shown = GALLERY_PAGE; renderPreviewGrid(); }
   else if (b.dataset.vup2x) vUp2x();
+  else if (b.dataset.vmaskshow) { V.maskShow = !V.maskShow; b.classList.toggle("on", V.maskShow); renderPreviewGrid(); }
   else if (b.dataset.vamcancel) api("/api/automask/cancel", {}).catch(err => toast(err.message, true));
   else if (b.dataset.vpaint !== undefined) {
     if (b.dataset.vpaint === "1") { V.paint = true; V.paintFor = V.sel?.path; renderPreviewRight(); }
@@ -7335,6 +7745,7 @@ document.addEventListener("click", async e => {
     setInput($(`#p${b.dataset.psize}_w`), b.dataset.w);
     setInput($(`#p${b.dataset.psize}_h`), b.dataset.h);
   } else if (b.dataset.lrpoint !== undefined) setInput($("#c_learning_rate"), Number(`1e${b.dataset.lrpoint}`));
+  else if (b.dataset.snappoint !== undefined) setInput(document.getElementById(b.dataset.snapfor), b.dataset.snappoint);
   else if (b.dataset.netkind !== undefined) setNetKind(b.dataset.netkind);
   else if (b.dataset.rankpreset !== undefined) applyPreset(RANK_PRESETS[+b.dataset.rankpreset].v);
   else if (b.dataset.optpreset !== undefined) applyPreset(OPT_PRESETS[+b.dataset.optpreset].v);
@@ -7402,7 +7813,8 @@ async function refreshTrainingFolders(anchor) {
     if (P.sel) jobs.push(selectFolder(P.sel));
     await Promise.allSettled(jobs);
     renderPicker(); renderGallery(); sgGalRender(); await Promise.allSettled([ensurePreview(), ensureGallery()]);
-    toast("학습 폴더의 그림·캡션을 다시 읽었습니다", false, anchor);
+    const notes = recentMaskNotes();
+    toast(["학습 폴더의 그림·캡션을 다시 읽었습니다", ...notes].join(" · "), notes.length > 0, anchor);
   } finally { REFRESHING = false; setRefreshBusy(false); }
 }
 document.addEventListener("click", e => {
@@ -7447,6 +7859,7 @@ document.addEventListener("keydown", e => {
 // 마스크 그리기 단축키: B 브러시, E 지우개, [ ] 크기, Ctrl+Z 되돌리기 (입력칸에 있을 때는 쓰지 않는다)
 document.addEventListener("keydown", e => {
   if (!(isPairMode() ? PP.mode === "paint" : V.paint) || !$("#meCv") || !$("#pane-preview").classList.contains("on") || e.altKey) return;
+  if (ME.kind === "ds" && V.maskSaving) return;
   if (e.target.closest("input, select, textarea")) return;
   const setTool = t => { ME.tool = t; document.querySelectorAll("[data-metool]").forEach(x => x.classList.toggle("on", x.dataset.metool === t)); };
   if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") { e.preventDefault(); meUndo(); }

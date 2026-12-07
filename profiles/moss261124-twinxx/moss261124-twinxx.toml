@@ -68,14 +68,14 @@ masked_loss = false
 
 [dop]
 dop = true
-# dop_trigger = "injuu, ama_ai, ama_mai, sutra, kama, oniz, eel"
+dop_trigger = "injuu, ama_ai, ama_mai, sutra, kama, oniz, eel"
 
 [caption]
 caption_shuffle = true
 # caption_shuffle_keep = "s_kotaro,samejima_aki,kyutei_rinko,watase_mayumi,mihune_kumi"
-# caption_shuffle_style = "injuu"
-# caption_shuffle_general = "ama_ai, ama_mai, sutra, kama, oniz, eel"
+caption_shuffle_style = "injuu"
+caption_shuffle_general = "ama_ai, ama_mai, sutra, kama, oniz, eel"
 
 [triggers]
-# trigger_style = "injuu"
-# trigger_general = "ama_ai, ama_mai, sutra, kama, oniz, eel"
+trigger_style = "injuu"
+trigger_general = "ama_ai, ama_mai, sutra, kama, oniz, eel"

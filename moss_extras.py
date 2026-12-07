@@ -11,7 +11,8 @@
 # 5) 마스크 밖 원본 유지(masked prior preservation, OneTrainer·Fizgig 방식): --masked_prior_weight w (> 0 이면 켬)
 #    마스크 안은 학습 그림을, 마스크 밖은 LoRA 0 의 원본 예측을 목표로 한다(가중 w). 마스크는 sd-scripts 의 masked_loss 와
 #    같은 것(데이터셋 conditioning_data_dir 의 마스크 그림 또는 alpha_mask). 슬라이더에는 쓰지 않는다.
-# 6) LoRA EMA: --lora_ema_decay d (> 0 이면 켬, Fizgig 기본 0.98). 스텝마다 가중치 평균을 갱신하고, 저장하는 LoRA 파일에는
+#    --masked_prior_drop: 원본 예측을 구할 때만 캡션에서 --masked_prior_drop_tags 를 뺀다(moss_prior.py)
+# 6) LoRA EMA: --lora_ema_decay d (> 0 이면 켬, 기본 0.98 = Fizgig 값, 0 이면 끔). 스텝마다 가중치 평균을 갱신하고, 저장하는 LoRA 파일에는
 #    평균 가중치를 쓴다(학습 자체는 원래 가중치로 계속). 이어하기 상태에는 평균이 남지 않아 이어하면 그때부터 다시 시작한다.
 import math
 import os
@@ -22,6 +23,7 @@ import torch
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+import moss_prior  # noqa: E402
 import moss_sampling as ms  # noqa: E402
 import moss_save  # noqa: E402
 import moss_shuffle  # noqa: E402
@@ -70,10 +72,11 @@ def add_extra_arguments(parser):
     parser.add_argument("--transparent_mask", type=str, default="on",
                         help="투명 배경 그림(PNG 알파)은 투명한 곳을 학습하지 않는다(on, 기본). sd-scripts 는 투명도를 버리고 "
                              "투명한 곳 밑에 남은 픽셀을 학습하므로, 투명도를 마스크로 쓴다. off 면 sd-scripts 그대로")
-    parser.add_argument("--lora_ema_decay", type=float, default=0.0,
-                        help="LoRA 가중치 EMA(0 = 끔, 예 0.98). 저장 파일에 평균 가중치를 쓴다")
+    parser.add_argument("--lora_ema_decay", type=float, default=0.98,
+                        help="LoRA 가중치 EMA(기본 0.98, 0 = 끔). 저장 파일에 평균 가중치를 쓴다")
     parser.add_argument("--masked_prior_weight", type=float, default=0.0,
                         help="마스크 밖은 LoRA 0 원본 예측에 맞춘다(0 = 끔, 1 = 안쪽과 같은 무게). masked_loss 와 마스크가 필요하다")
+    moss_prior.add_arguments(parser)
 
 
 def patch_collator():
@@ -369,7 +372,12 @@ class ExtrasMixin:
             style, keep = caption_shuffle_groups(args)
             moss_shuffle.expand_group(dataset, keep, count, style=style, log=lambda m: print(m, flush=True), epoch=_EPOCH["value"])
             args.caption_shuffle_info = f"mode=epoch, count={count}, style={','.join(style)}, keep={','.join(keep)}"
-        return super().cache_text_encoder_outputs_if_needed(args, accelerator, unet, vae, text_encoders, dataset, weight_dtype)
+        super().cache_text_encoder_outputs_if_needed(args, accelerator, unet, vae, text_encoders, dataset, weight_dtype)
+        if moss_prior.enabled(args):
+            self._prior_cond, self._prior_empty = moss_prior.prepare_cond(args, accelerator, text_encoders, dataset)
+
+    _prior_cond = None  # {캐시 캡션: 태그를 뺀 캡션의 인코딩}
+    _prior_empty = 0
 
     def update_metadata(self, metadata, args):
         super().update_metadata(metadata, args)
@@ -378,6 +386,8 @@ class ExtrasMixin:
             v = getattr(args, k, None)
             if v not in (None, "", 0, 0.0):
                 metadata[f"ss_{k}"] = str(v)
+        if moss_prior.enabled(args):
+            metadata["ss_masked_prior_drop_tags"] = str(args.masked_prior_drop_tags)
 
     def post_process_network(self, args, accelerator, network, text_encoders, unet):
         self._extras_net = network  # 학습 전 샘플(sample_at_first)도 이 네트워크를 쓴다
@@ -460,6 +470,8 @@ class ExtrasMixin:
         net = accelerator.unwrap_model(network)
         a, k = calls[0]
         a = tuple(x.detach() if torch.is_tensor(x) else x for x in a)
+        if self._prior_cond:  # 원본 예측에서만 정한 태그를 뺀 캡션을 쓴다. a = (노이즈 입력, timesteps, 임베딩, 마스크)
+            a = a[:2] + moss_prior.replace_embeds(a[2], a[3], batch.get("captions") or [], self._prior_cond, self._prior_empty)
         net.set_multiplier(0.0)
         try:
             with torch.no_grad(), accelerator.autocast():
@@ -899,6 +911,7 @@ def prepare_args(args):
     if float(getattr(args, "masked_prior_weight", 0.0) or 0.0) > 0 and not args.masked_loss:
         print("masked prior: masked_loss 를 켭니다(마스크가 필요)", flush=True)
         args.masked_loss = True
+    moss_prior.prepare_args(args)
     if getattr(args, "dataset_config", None) and getattr(args, "cache_latents_to_disk", False):  # 그림 쌍은 캐시를 끄므로 해당 없음
         # 그림을 고쳐도 sd-scripts 는 크기가 같으면 예전 latent 캐시를 쓴다 → 그림보다 오래된 캐시를 지워 다시 만들게 한다(moss_cache.py)
         import moss_cache

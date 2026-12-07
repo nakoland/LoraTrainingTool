@@ -17,6 +17,11 @@
 # 밑에 남은 픽셀(지우개로 지운 원래 배경·흰 얼룩)을 그대로 학습한다. transparent_mask(기본 켬)면 그림의 투명도를 마스크에 곱해
 # 투명한 곳은 학습하지 않는다 — 투명 배경 그림이 있으면 마스크 학습이 꺼져 있어도 이 마스크만으로 마스크 학습을 켠다
 # (그때 .msk 는 쓰지 않음: 투명도만). 반투명 가장자리는 그 값만큼만 배운다.
+#
+# 그림이 바뀌면 마스크를 버린다(2026-12-02 사용자 결정): 그림 파일이 마스크보다 나중에 수정됐으면(STALE_SLACK 초 넘게)
+# 외부 편집으로 내용·크기가 달라진 것으로 보고 그 마스크(.msk·예전 마스크 폴더의 것)를 휴지통으로 옮긴다 → 그림 전체를 배운다.
+# 그림 목록(UI)·점검·학습 준비가 마스크를 찾기 전에 discard_stale_masks 를 부른다. 그림과 마스크를 함께 바꾸는 기능
+# (원본 유지 2배 확대)은 그림을 쓴 뒤 마스크를 쓰므로 걸리지 않는다.
 import json
 import os
 import threading
@@ -30,6 +35,7 @@ MASK_EXT = ".msk"
 ASPECT_TOLERANCE = 0.02  # 가로세로 비가 이보다 다르면 다른 그림의 마스크로 보고 쓰지 않는다(그림 전체를 배움)
 FILL_VERSION = 3
 ALPHA_OPAQUE = 250        # 알파가 이보다 작으면 투명으로 센다
+STALE_SLACK = 2.0         # 초. 파일 시스템 시각 단위 차이로 함께 쓴 그림·마스크를 바뀌었다고 보지 않게(moss_cache.SLACK 과 같음)
 TRANSPARENT_MIN = 0.001   # 투명한 픽셀이 이 비율 이상이어야 투명 배경 그림으로 본다(가장자리 몇 점은 무시)
 _alpha_cache = {}         # {절대 경로: (크기, 수정 시각, 투명 비율)} — UI 서버는 점검마다 부르므로 기억한다
 _alpha_lock = threading.Lock()
@@ -99,6 +105,60 @@ def list_images(folder):
 def msk_path(image):
     """그림 옆의 마스크 파일 경로: a.png → a.msk."""
     return os.path.splitext(image)[0] + MASK_EXT
+
+
+def stale_masks(image_dir, legacy_dir=""):
+    """그림이 마스크보다 나중에 수정된 [(그림, 마스크)]. .msk 와 예전 마스크 폴더의 것을 모두 본다(하나를 버려도 다른 쪽이 쓰이지 않게)."""
+    legacy = mask_index(legacy_dir)
+    out = []
+    for img in list_images(image_dir):
+        stem = os.path.splitext(os.path.basename(img))[0]
+        cands = [msk_path(img)] + ([legacy[stem.lower()]] if stem.lower() in legacy else [])
+        try:
+            t = os.path.getmtime(img)
+            out += [(img, m) for m in cands if os.path.isfile(m) and os.path.getmtime(m) + STALE_SLACK < t]
+        except OSError:
+            continue
+    return out
+
+
+def discard_stale_masks(image_dir, legacy_dir="", log=None):
+    """그림이 바뀐 마스크를 휴지통으로 옮긴다. → 버린 [(그림, 마스크)]. 휴지통으로 못 옮기면 남겨 둔다(log 로 알림)."""
+    stale = stale_masks(image_dir, legacy_dir)
+    if not stale:
+        return []
+    try:
+        recycle([m for _img, m in stale])
+    except OSError as e:
+        if log:
+            log(f"masks: 그림이 바뀐 마스크 {len(stale)}장을 휴지통으로 옮기지 못했습니다: {e}")
+        return []
+    if log:
+        log(f"masks: 그림이 바뀌어 마스크 {len(stale)}장을 휴지통으로 옮겼습니다: {', '.join(os.path.basename(m) for _i, m in stale[:5])}")
+    return stale
+
+
+def recycle(paths):
+    """파일·폴더를 Windows 휴지통으로 옮긴다(SHFileOperationW + FOF_ALLOWUNDO)."""
+    import ctypes
+    from ctypes import wintypes
+
+    class SHFILEOPSTRUCTW(ctypes.Structure):
+        _fields_ = [("hwnd", wintypes.HWND), ("wFunc", wintypes.UINT), ("pFrom", ctypes.c_void_p), ("pTo", ctypes.c_void_p),
+                    ("fFlags", ctypes.c_uint16), ("fAnyOperationsAborted", wintypes.BOOL), ("hNameMappings", ctypes.c_void_p),
+                    ("lpszProgressTitle", ctypes.c_void_p)]
+
+    paths = [os.path.abspath(p) for p in paths if os.path.exists(p)]
+    if not paths:
+        return
+    text = "\0".join(paths) + "\0\0"
+    buf = (ctypes.c_wchar * len(text))()
+    buf[:] = text
+    flags = 0x0040 | 0x0010 | 0x0004 | 0x0400  # ALLOWUNDO | NOCONFIRMATION | SILENT | NOERRORUI
+    op = SHFILEOPSTRUCTW(None, 3, ctypes.cast(buf, ctypes.c_void_p), None, flags, False, None, None)
+    r = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
+    if r != 0 or op.fAnyOperationsAborted:
+        raise OSError(f"휴지통으로 옮기지 못했습니다 (코드 {r})")
 
 
 def mask_index(mask_dir):
@@ -255,6 +315,10 @@ def prepare_dataset(dataset_config, masked, output_name, log=print, alpha=True):
         data = tomllib.load(f)
     base = os.getcwd()  # sd-scripts 는 데이터셋 설정의 상대 경로를 작업 폴더 기준으로 읽는다
     subs = [s for ds in data.get("datasets", []) for s in ds.get("subsets", [])]
+    for s in subs:  # 학습 그림이 마스크를 만든 뒤 바뀌었으면 그 마스크는 버린다
+        image_dir, legacy = resolve(s.get("image_dir"), base), resolve(s.get("conditioning_data_dir"), base)
+        if image_dir and os.path.isdir(image_dir):
+            discard_stale_masks(image_dir, legacy if legacy and os.path.isdir(legacy) else "", log)
     has_legacy = any(s.get("conditioning_data_dir") for s in subs)
     masks = {i: folder_masks(resolve(s.get("image_dir"), base), resolve(s.get("conditioning_data_dir"), base)) for i, s in enumerate(subs)}
     total = sum(len(m) for m in masks.values())
