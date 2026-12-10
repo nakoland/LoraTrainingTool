@@ -33,7 +33,7 @@ sample_look_strength = 1.5
 
 [network]
 # 기본값 = Fizgig 의 MOSS-Image 표준(Standard) 프리셋(2026-11-11, 사용자 결정): rank = alpha = 32 (출력 배율 1),
-# Muon 1e-4 고정(constant), LoRA EMA 0.98, 깨끗한 끝 비율 auto, 샘플 터보. Fizgig 값은 배치 1 기준이라 배치를 키우면 학습률을 올려야 할 수 있다
+# Muon 1e-4 고정(constant), LoRA EMA 끔, 깨끗한 끝 비율 auto, 샘플 터보. Fizgig 값은 배치 1 기준이라 배치를 키우면 학습률을 올려야 할 수 있다
 network_module = "networks.lora_generic"
 network_dim = 32
 network_alpha = 32
@@ -47,7 +47,7 @@ lr_scheduler = "constant"
 max_train_epochs = 35
 seed = 42
 optimizer_args = ["adjust_lr_fn='match_rms_adamw'", "weight_decay=0.01"]
-lora_ema_decay = 0.98
+lora_ema_decay = 0
 
 [timestep]
 # MOSS-Image 사전학습 분포 재현 (가이드 권장값)

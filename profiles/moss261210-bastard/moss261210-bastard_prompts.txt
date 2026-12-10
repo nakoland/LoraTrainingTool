@@ -1,0 +1,1 @@
+bastard_style, screentones, hatching (texture), monochrome, greyscale, halftone, sheila, 1girl, solo, long hair, bare shoulders, open mouth, teeth, sleeping, closed eyes, tears, crying --w 1024 --h 1024 --s 30 --d 42

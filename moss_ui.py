@@ -55,6 +55,9 @@ RUN_LOG_DIR = os.path.join(HERE, "ui_logs")
 DEFAULT_CONFIG = os.path.join(HERE, "moss_lora_32gb.toml")
 PROFILE_DIR = os.path.join(HERE, "profiles")  # <이름>/<이름>.toml + 데이터셋·프롬프트 사본
 PROFILE_NAME_RE = re.compile(r"^\w[\w .\-]{0,79}$")
+# 새 설정 이름 = moss<YYMMDD>-<입력한 이름>, 같은 이름이 있으면 ' (2)'·' (3)'…(2026-12-10 사용자 요청)
+PROFILE_PREFIX_RE = re.compile(r"^moss\d{6}-", re.I)
+PROFILE_COPY_RE = re.compile(r"\s*\((\d+)\)$")
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 CAPTION_SEPARATOR = "---===---"
@@ -2262,6 +2265,8 @@ def _parse_run_log(path):
         "stopped": bool(re.search(r"(?m)^moss_stopped ", text)) or bool(re.search(r"(?m)^moss_stopped ", tail)),
         "completed": bool(re.search(r"(?m)^moss_notified done\s*$", tail)),
         "error": "Traceback (most recent call last)" in tail or bool(re.search(r"(?m)^moss_notified error\s*$", tail)),
+        # 설정에서 꺼져 있어도 투명 배경 그림이 있으면 학습 코드가 마스크 학습을 켠다(moss_extras.prepare_args)
+        "mask_auto": bool(re.search(r"(?m)^masks: 투명 배경 그림 \d+장이 있어 마스크 학습을 켭니다", setup)),
     }
     if prog:
         step, total = int(prog[2]), int(prog[3])
@@ -2453,7 +2458,13 @@ def run_info(run_id, cache, notes, ratings, history=None):
             "dirs": dirs, "step": li["step"], "total": li["total"], "loss": li["loss"], "epoch": li["epoch"],
             "batch_sizes": batch_sizes, "repeats": repeats, "steps_per_epoch": li["steps_per_epoch"],
             "max_epochs": cfg.get("max_train_epochs"), "rank": cfg.get("network_dim"), "alpha": cfg.get("network_alpha"),
-            "lr": cfg.get("learning_rate"), "optimizer": cfg.get("optimizer_type"), "scheduler": scheduler, "notes": notes.get(run_id, ""),
+            "lr": cfg.get("learning_rate"), "optimizer": cfg.get("optimizer_type"), "scheduler": scheduler,
+            "dop": ({"weight": cfg.get("dop_weight", 2), "every": cfg.get("dop_every", 2)}
+                    if cfg.get("dop") and not cfg.get("slider") else None),
+            # 마스크 학습: 설정(마스크 학습·마스크 밖 원래대로)이나 투명 배경 자동 켜짐. 슬라이더는 마스크를 쓰지 않는다
+            "masked": not cfg.get("slider") and bool(cfg.get("masked_loss") or float(cfg.get("masked_prior_weight") or 0) > 0
+                                                     or li.get("mask_auto")),
+            "notes": notes.get(run_id, ""),
             "rating": ratings.get(run_id)}
     if out:
         _image_roots.add(out)
@@ -3424,21 +3435,41 @@ def flash_info():
         return {"installed": True, "version": ""}
 
 
+def profile_base_name(name):
+    """입력한 이름에서 날짜 접두어(moss<YYMMDD>-)와 끝의 ' (N)' 을 뗀다. 'moss261208-aa (2)' → 'aa'."""
+    name = str(name or "").strip()
+    name = PROFILE_PREFIX_RE.sub("", name, count=1).strip()
+    return PROFILE_COPY_RE.sub("", name).strip()
+
+
+def make_profile_dir(name, today=None):
+    """profiles/ 에 새 설정 폴더를 만들고 (이름, 경로)를 준다. 이름은 moss<오늘 YYMMDD>-<이름>,
+    이미 있으면 'moss261210-aa (2)', 그다음 (3)… 폴더 만들기까지 한 번에 해서 동시에 눌러도 겹치지 않는다."""
+    base = profile_base_name(name)
+    if not base or not PROFILE_NAME_RE.match(base) or base.endswith("."):
+        raise ValueError("이름에는 글자·숫자·공백·. - _ 만 쓸 수 있습니다")
+    stem = f"moss{(today or datetime.date.today()).strftime('%y%m%d')}-{base}"
+    os.makedirs(PROFILE_DIR, exist_ok=True)
+    for n in range(1, 1000):
+        full = stem if n == 1 else f"{stem} ({n})"
+        dest = os.path.join(PROFILE_DIR, full)
+        try:
+            os.makedirs(dest)
+        except FileExistsError:
+            continue
+        return full, dest
+    raise ValueError(f"같은 이름이 너무 많습니다: {stem}")
+
+
 def save_profile(body):
     """현재 설정을 저장 안 된 변경까지 포함해 profiles/<이름>/ 에 새 설정으로 만든다. 원본 파일은 바꾸지 않는다.
     출력 이름도 <이름> 으로 맞춘다. 그대로 두면 다른 LoRA 의 결과 파일을 덮어쓰게 된다."""
-    name = str(body.get("name", "")).strip()
-    if not PROFILE_NAME_RE.match(name) or name.endswith("."):
-        raise ValueError("이름에는 글자·숫자·공백·. - _ 만 쓸 수 있습니다")
     src = body["config_path"]
     if not is_config_path(src):
         raise ValueError("설정 파일은 my_moss 폴더의 .toml 만 다룹니다")
     if {"dataset_config", "sample_prompts"} & set(body.get("config", {})):
         raise ValueError("데이터셋·프롬프트 파일 경로를 바꾼 뒤에는 먼저 저장하세요")
-    dest = os.path.join(PROFILE_DIR, name)
-    if os.path.exists(dest):
-        raise ValueError(f"이미 있는 이름입니다: {name}")
-    os.makedirs(dest)
+    name, dest = make_profile_dir(body.get("name"))
     try:
         text = read_text(src)
         cfg = flatten_config(tomllib.loads(text))
@@ -3460,26 +3491,20 @@ def save_profile(body):
     except Exception:
         shutil.rmtree(dest, ignore_errors=True)
         raise
-    return {"config_path": config_path, "dataset_changed": result["dataset_changed"]}
+    return {"config_path": config_path, "name": name, "dataset_changed": result["dataset_changed"]}
 
 
 def new_slider_profile(body):
     """새 슬라이더 설정(profiles/<이름>/)을 만든다(2026-11-13). 학습 설정(모델·메모리·옵티마이저 등)은 base 설정에서 가져오고,
     일반 LoRA 의 것은 따라오지 않게 한다: 데이터셋 설정은 해상도·버킷 값만(학습 폴더 없음), 샘플 프롬프트는 쌍 폴더 캡션으로 새로,
     DOP·마스크 학습은 끔, 출력 이름 = 이름."""
-    name = str(body.get("name", "")).strip()
-    if not PROFILE_NAME_RE.match(name) or name.endswith("."):
-        raise ValueError("이름에는 글자·숫자·공백·. - _ 만 쓸 수 있습니다")
     base = body.get("base") or DEFAULT_CONFIG
     if not is_config_path(base) or not os.path.isfile(base):
         raise ValueError("가져올 설정은 my_moss 폴더의 .toml 만 됩니다")
     pdir = str(body.get("pair_dir") or "").strip().replace("\\", "/")
     if not pdir or not os.path.isdir(pdir):
         raise ValueError(f"쌍 폴더가 없습니다: {pdir or '(비어 있음)'}")
-    dest = os.path.join(PROFILE_DIR, name)
-    if os.path.exists(dest):
-        raise ValueError(f"이미 있는 이름입니다: {name}")
-    os.makedirs(dest)
+    name, dest = make_profile_dir(body.get("name"))
     try:
         text = read_text(base)
         cfg = flatten_config(tomllib.loads(text))
@@ -3532,7 +3557,7 @@ def new_slider_profile(body):
     except Exception:
         shutil.rmtree(dest, ignore_errors=True)
         raise
-    return config_path
+    return config_path, name
 
 
 def snapshot_settings(config_path, dest):
@@ -4486,11 +4511,12 @@ def hist_add(body):
         sig = _hist_signature(sg, strength, reference)
         entries = hist_read(group)
         old = next((e for e in entries if e.get("sig") == sig), None)
-        rate = {}
+        rate = {str(k)[:1000]: int(v) for k, v in (entry.get("rate") or {}).items()
+                if v in (1, -1) and str(k)[:1000] in imgs}  # 그리는 중에 준 평가
         if old:
             entries.remove(old)
             imgs = {**old.get("imgs", {}), **imgs}
-            rate = old.get("rate", {})  # 합쳐도 평가는 남긴다
+            rate = {**old.get("rate", {}), **rate}  # 합쳐도 평가는 남긴다
         new = {"id": old["id"] if old else uuid.uuid4().hex, "time": time.time(), "sig": sig, "sg": sg, "str": strength,
                "imgs": imgs, "rate": rate, "reference": reference}
         entries = [new] + entries[: STUDIO_HIST_MAX - 1]
@@ -4833,7 +4859,8 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/api/save_profile":
                 return self._send(200, save_profile(body))
             if url.path == "/api/new_slider_profile":
-                return self._send(200, {"config_path": new_slider_profile(body)})
+                config_path, name = new_slider_profile(body)
+                return self._send(200, {"config_path": config_path, "name": name})
             if url.path == "/api/start":
                 cp = body.get("config_path", DEFAULT_CONFIG)
                 if not is_config_path(cp):

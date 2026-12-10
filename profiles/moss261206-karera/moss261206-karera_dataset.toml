@@ -15,7 +15,7 @@ caption_extension = ".txt"
 
 [[datasets]]
 resolution = 1024
-batch_size = 2
+batch_size = 1
 enable_bucket = true
 bucket_no_upscale = true
 min_bucket_reso = 512
@@ -23,6 +23,6 @@ max_bucket_reso = 2048
 bucket_reso_steps = 32
 
   [[datasets.subsets]]
-  image_dir = "D:/AI/training/source/viper-gts/training/10_karera"
-  num_repeats = 3
+  image_dir = "D:/AI/training/source/gto/training/15_x2"
+  num_repeats = 1
   # caption_dropout_rate = 0.05

@@ -69,14 +69,14 @@ masked_loss = false
 
 [dop]
 dop = false
-dop_trigger = "karera"
+# dop_trigger = ""
 
 [caption]
 caption_shuffle = true
 # caption_shuffle_keep = "s_kotaro,samejima_aki,kyutei_rinko,watase_mayumi,mihune_kumi"
 # caption_shuffle_style = "injuu"
-caption_shuffle_general = "karera"
+# caption_shuffle_general = ""
 
 [triggers]
 # trigger_style = "injuu"
-trigger_general = "karera"
+# trigger_general = ""

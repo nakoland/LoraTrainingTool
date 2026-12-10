@@ -1,0 +1,2 @@
+gto_urumi, comic, monochrome, greyscale, 1girl, solo, long hair, heterochromia, close-up, portrait, looking at viewer, closed mouth, blush, smile, simple background, spoken ellipsis, ... --w 1024 --h 1024 --s 30 --d 42
+gto_urumi, comic, monochrome, greyscale, 1girl, solo, long hair, plaid skirt, shirt, school uniform, sweater vest, long sleeves, neck ribbon, upper body, looking at viewer, arms at sides, spoken ellipsis, ... --w 1024 --h 1024 --s 30 --d 42

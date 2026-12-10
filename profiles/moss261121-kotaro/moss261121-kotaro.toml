@@ -35,7 +35,7 @@ network_train_unet_only = true
 optimizer_type = "Muon"
 learning_rate = 0.0002
 lr_scheduler = "cosine"
-max_train_epochs = 28
+max_train_epochs = 16
 seed = 42
 optimizer_args = ["adjust_lr_fn='match_rms_adamw'", "weight_decay=0.01"]
 
@@ -67,14 +67,14 @@ masked_loss = false
 
 [dop]
 dop = true
-dop_trigger = "injuu, ama_ai, ama_mai, moniz, oniz"
+dop_trigger = "s_kotaro,samejima_aki,kyutei_rinko,watase_mayumi,mihune_kumi"
 
 [caption]
 caption_shuffle = true
-# caption_shuffle_keep = "s_kotaro,samejima_aki,kyutei_rinko,watase_mayumi,mihune_kumi"
-caption_shuffle_style = "injuu"
-caption_shuffle_general = "ama_ai, ama_mai, moniz, oniz"
+caption_shuffle_keep = "s_kotaro,samejima_aki,kyutei_rinko,watase_mayumi,mihune_kumi"
+caption_shuffle_style = "s_kotaro"
+caption_shuffle_general = "samejima_aki, kyutei_rinko, watase_mayumi, mihune_kumi"
 
 [triggers]
-trigger_style = "injuu"
-trigger_general = "ama_ai, ama_mai, moniz, oniz"
+trigger_style = "s_kotaro"
+trigger_general = "samejima_aki, kyutei_rinko, watase_mayumi, mihune_kumi"

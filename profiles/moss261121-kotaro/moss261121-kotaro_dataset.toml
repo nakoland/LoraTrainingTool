@@ -23,6 +23,30 @@ max_bucket_reso = 2048
 bucket_reso_steps = 32
 
   [[datasets.subsets]]
-  image_dir = "D:/AI/training/source/twinangels/training/twin1/4_twinangels"
-  num_repeats = 1
+  image_dir = "D:/AI/training/source/kotaro/judo/training/0623/14_aki"
+  num_repeats = 2
   # caption_dropout_rate = 0.05
+
+  [[datasets.subsets]]
+  image_dir = "D:/AI/training/source/kotaro/judo/training/0623/14_rinko"
+  num_repeats = 2
+
+  [[datasets.subsets]]
+  image_dir = "D:/AI/training/source/kotaro/judo/training/0623/14_ungrouped"
+  num_repeats = 2
+
+  [[datasets.subsets]]
+  image_dir = "D:/AI/training/source/kotaro/judo/training/0623/4_mayumi"
+  num_repeats = 2
+
+  [[datasets.subsets]]
+  image_dir = "D:/AI/training/source/kotaro/judo/training/0623/6_kumi"
+  num_repeats = 2
+
+  [[datasets.subsets]]
+  image_dir = "D:/AI/training/source/kotaro/judo/training/0623/8_color"
+  num_repeats = 2
+
+  [[datasets.subsets]]
+  image_dir = "D:/AI/training/source/kotaro/judo/training/0623/8_multi"
+  num_repeats = 2

@@ -87,6 +87,7 @@ select.cfg-select { background: var(--surface-2); border: 1px solid var(--line);
 .cfg-label { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
 .saveas { display: inline-flex; gap: 6px; align-items: center; }
 .saveas[hidden] { display: none; }
+.saveas-prefix { color: var(--text-muted); font-family: var(--mono); margin-right: -4px; }
 .saveas input { width: 190px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
 
 /* 레이아웃: 헤더 → 진행 막대(학습 중) → 가로 탭 → 탭 내용(이 부분만 스크롤) */
@@ -135,6 +136,15 @@ body.slider-mode [data-row="c_clean_share"], body.slider-mode [data-clean]:not([
 .pp-modes { display: flex; gap: 4px; margin: 8px 0; }
 .pp-views { display: flex; gap: 4px; margin-bottom: 6px; }
 .pp-views .btn.on, .gtools .btn.on { border-color: var(--accent); color: var(--text-primary); }
+/* 켜고 끄는 버튼: 스위치 모양 + 켬/끔 글자. 켠 색은 --sw(마스크 미리보기는 썸네일에 덮는 빨강, */
+.btn.swbtn { --sw: #e5484d; display: inline-flex; align-items: center; gap: 6px; border-style: dashed; color: var(--text-muted); }
+.btn.swbtn.on { border-style: solid; border-color: var(--sw); background: color-mix(in srgb, var(--sw) 20%, transparent); color: var(--text-primary); font-weight: 600; }
+.swbtn i { position: relative; width: 26px; height: 14px; border-radius: 7px; background: var(--line); flex: none; }
+.swbtn i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-muted); transition: left .15s; }
+.swbtn.on i { background: var(--sw); }
+.swbtn.on i::after { left: 14px; background: #fff; }
+.swbtn b::after { content: "끔"; }
+.swbtn.on b::after { content: "켬"; }
 .pp-act { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
 .pp-ovr { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 8px 0 2px; font-size: 12px; color: var(--text-secondary); }
 .pp-ovr b { color: var(--text-primary); }
@@ -276,6 +286,7 @@ details.fold-changed > summary::after { content: "●"; color: var(--warn); font
 .ctl textarea { font-family: var(--mono); font-size: 12px; resize: vertical; min-height: 54px; }
 .ctl input:focus, .ctl select:focus, .ctl textarea:focus { outline: 2px solid #3987e566; border-color: var(--accent); }
 .ctl input.num { max-width: 140px; font-family: var(--mono); }
+.estimate.est-inline { margin: 0; flex: 1; min-width: 0; padding: 5px 8px; }
 .estimate { margin: 2px 0 8px 156px; padding: 6px 8px; border-left: 3px solid var(--accent); border-radius: 4px; background: var(--surface-2); font-size: 12px; color: var(--text-secondary); }
 .estimate b { color: var(--text-primary); }
 .memtable { width: 100%; border-collapse: collapse; }
@@ -728,6 +739,16 @@ h3 { font-size: 13px; margin: 18px 0 8px; color: var(--text-secondary); }
 .run-rating:hover, .run-rating[aria-expanded="true"] { border-color: currentColor; }
 .run-rating-value { font-size: 26px; line-height: 1.05; }
 .run-rating[data-grade="0"] .run-rating-value { font-size: 17px; line-height: 1.6; }
+.runs-filter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+.runs-filter select, .runs-filter input { background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 4px 7px; font-size: 12px; }
+.runs-filter input { flex: 0 1 280px; min-width: 140px; }
+.runs-filter .grades { display: flex; flex-wrap: wrap; gap: 4px; margin-left: 8px; }
+/* 평가별 필터: 켜면 평가 색으로 채우고 ✓, 끄면 점선·흐림 */
+.btn.rflt { border-style: dashed; color: var(--text-muted); opacity: .65; }
+.btn.rflt::before { content: "✓ "; visibility: hidden; }
+.btn.rflt.on { border-style: solid; border-color: var(--grade-color); background: color-mix(in srgb, var(--grade-color) 18%, transparent); color: var(--grade-color); font-weight: 600; opacity: 1; }
+.btn.rflt.on::before { visibility: visible; }
+[data-grade="0"] { --grade-color: #c9c9c9; }
 [data-grade="1"] { --grade-color: #ff9b9e; }
 [data-grade="2"] { --grade-color: #f7ae82; }
 [data-grade="3"] { --grade-color: #d9d3bc; }
@@ -1135,7 +1156,8 @@ svg.bs { width: 1em; height: 1em; vertical-align: -.12em; }
   <label class="cfg-label" for="cfgSelect">설정 불러오기</label>
   <select class="cfg-select" id="cfgSelect" title="고르면 그 설정을 불러옵니다 (학습 설정·데이터셋·샘플 프롬프트)"></select>
   <button class="btn" id="btnSaveAs" title="현재 설정을 새 이름으로 저장합니다. 지금 파일은 바뀌지 않습니다">다른 이름으로 저장</button>
-  <span class="saveas" id="saveAsBox" hidden>
+  <span class="saveas" id="saveAsBox" hidden title="앞에 오늘 날짜(moss연월일-)가 붙고, 같은 이름이 있으면 뒤에 (2)·(3)… 이 붙습니다">
+    <span class="saveas-prefix" id="saveAsPrefix"></span>
     <input type="text" id="saveAsName" placeholder="LoRA 이름" spellcheck="false" maxlength="80">
     <button class="btn primary" id="saveAsOk">저장</button>
     <button class="btn" id="saveAsCancel">취소</button>
@@ -1330,7 +1352,7 @@ const CFG_GROUPS = [
     { k: "network_args", adv: "고급", l: "네트워크 인자", t: "lines", h: "예) exclude_patterns=['.*ffn.*']  /  train_text_embedder=True" },
     { k: "network_weights", adv: "고급", l: "이어서 학습할 LoRA", t: "file", h: "기존 LoRA 가중치에서 시작 (선택)" },
     { k: "seed", adv: "고급", l: "시드", t: "int", spin: { min: 0 } },
-    { k: "lora_ema_decay", l: "EMA (가중치 평균)", t: "num", d: "0.98", short: true, h: "0 보다 크면 스텝마다 LoRA 가중치의 이동 평균을 만들고, 저장하는 LoRA 파일에 평균을 씁니다(학습은 원래 가중치로 계속). 기본값은 Fizgig 의 MOSS 값과 같은 0.98(최근 약 50스텝 평균)이고, 끄려면 0 을 넣습니다. 고정 학습률에서 흔들림을 줄이는 용도이고, cosine 처럼 끝에서 학습률이 0 에 가까워지면 효과가 작습니다. 이어하기 상태에는 평균이 남지 않습니다." },
+    { k: "lora_ema_decay", l: "EMA (가중치 평균)", t: "num", d: "0", short: true, h: "0 보다 크면 스텝마다 LoRA 가중치의 이동 평균을 만들고, 저장하는 LoRA 파일에 평균을 씁니다(학습은 원래 가중치로 계속). 기본값은 0(끔)입니다. 켤 때는 Fizgig 의 MOSS 값인 0.98(최근 약 50스텝 평균)을 씁니다. 고정 학습률에서 흔들림을 줄이는 용도이고, cosine 처럼 끝에서 학습률이 0 에 가까워지면 효과가 작습니다. 이어하기 상태에는 평균이 남지 않습니다." },
     { k: "clean_share", l: CLEAN_SHARE_LABEL, t: "text", short: true, h: CLEAN_SHARE_HELP },
   ]},
   { id: "triggers", title: "트리거 설정", tab: "train", items: [
@@ -1733,8 +1755,8 @@ function ctlHtml(f, id, val) {
 // 항목 도움말은 접어 두고 라벨 옆 ? 로 펼친다. 펼친 것은 다시 그려도 유지한다
 const HELP_OPEN = new Set();
 const helpBtn = key => `<button type="button" class="hq ${HELP_OPEN.has(key) ? "on" : ""}" data-help="${esc(key)}" title="설명 보기">?</button>`;
-function rowHtml(f, id, val, changed) {
-  const extra = f.k === "network_alpha" && id === "c_network_alpha" ? `<span class="scale" data-scale>${alphaScaleText()}</span>` : "";
+function rowHtml(f, id, val, changed, tail = "") {
+  const extra = (f.k === "network_alpha" && id === "c_network_alpha" ? `<span class="scale" data-scale>${alphaScaleText()}</span>` : "") + tail;
   return `<div class="row ${changed ? "changed" : ""}" data-row="${id}"><label for="${id}" title="${esc(f.k)}"><span class="lt">${esc(f.l)}</span><code>${esc(f.k)}</code>${f.h ? helpBtn(id) : ""}</label><div class="ctl">${CLEAN_KEYS.has(f.k) ? cleanPickHtml(id, val) : ""}${ctlHtml(f, id, val)}${extra}</div></div>`
     + (f.k === "clean_share" && id === "c_clean_share" ? `<div class="estimate" data-clean>${cleanShareText()}</div>` : "")
     + (f.k === "slider_clean_share" && id === "c_slider_clean_share" ? `<div class="estimate" data-clean="slider">${cleanShareText("slider_clean_share")}</div>` : "")
@@ -1904,7 +1926,7 @@ async function newSliderDialog(asked) {  // asked: 저장 여부를 이미 물�
   const opts = (S.configs || []).map(p => `<option value="${esc(p)}" ${p === S.configPath ? "selected" : ""}>${cfgKind(p) === "normal" ? esc(netTag(p)) : `[${MODE_LABEL[cfgKind(p)]}] `}${esc(cfgName(p))}</option>`).join("");
   $("#dlgTitle").textContent = "새 슬라이더 설정";
   $("#dlgMsg").innerHTML = `<div class="nsl">
-    <label>이름 (출력 파일 이름도 같음)<input id="nsName" type="text" spellcheck="false" placeholder="예: 261113_thigh_gap"></label>
+    <label>이름 (앞에 ${profilePrefix()} 가 붙고 같은 이름이 있으면 뒤에 (2)… · 출력 파일 이름도 같음)<input id="nsName" type="text" spellcheck="false" placeholder="예: thigh_gap"></label>
     <label>쌍 폴더 (+ / − 그림을 이름순으로 2장씩)<span class="nsrow"><input id="nsDir" type="text" spellcheck="false" value="${esc(S.cfg.slider_pair_dir || "")}" placeholder="D:/AI/training/source/…/slider/pair"><button class="btn" id="nsBrowse" type="button">찾기</button></span></label>
     <label>학습 설정 가져올 곳<select id="nsBase">${opts}</select></label>
     <div class="help">모델·메모리·옵티마이저·학습률·에포크 등만 가져옵니다(슬라이더 설정에서 가져오면 슬라이더 값도). 학습 폴더·샘플 프롬프트·DOP·마스크 학습은 가져오지 않습니다 — 샘플 프롬프트는 쌍 폴더 캡션으로 새로 만듭니다.</div>
@@ -1925,7 +1947,7 @@ async function newSliderDialog(asked) {  // asked: 저장 여부를 이미 물�
     try {
       const r = await api("/api/new_slider_profile", { name, pair_dir: dir, base: $("#nsBase").value });
       done(); await load(r.config_path);
-      toast(`새 슬라이더 설정 '${name}' 을 만들었습니다 — 슬라이더 자료 탭에서 쌍을, 출력·샘플 탭에서 샘플 프롬프트를 확인하세요`);
+      toast(`새 슬라이더 설정 '${r.name}' 을 만들었습니다 — 슬라이더 자료 탭에서 쌍을, 출력·샘플 탭에서 샘플 프롬프트를 확인하세요`);
     } catch (e) { ok.disabled = false; err("만들기 실패: " + e.message); }
   };
   cancel.onclick = done;
@@ -2049,7 +2071,8 @@ function scheduleHtml(g) {
   else S.ds?.subsets.forEach((sub, i) => {
     const name = (sub.image_dir || "").split(/[\\/]/).filter(Boolean).pop() || `폴더 ${i + 1}`;
     const f = S.ds.subsets.length > 1 ? { ...repeat, l: `${repeat.l} · ${name}` } : repeat;
-    h += rowHtml(f, `s${i}_${f.k}`, sub[f.k], sub[f.k] !== (S.dsOrig.subsets[i] || {})[f.k]);
+    h += rowHtml(f, `s${i}_${f.k}`, sub[f.k], sub[f.k] !== (S.dsOrig.subsets[i] || {})[f.k],
+      `<span class="estimate est-inline" data-est="sub:${i}">–</span>`);
   });
   h += rowHtml(epoch, "c_" + epoch.k, S.cfg[epoch.k], S.cfg[epoch.k] !== S.orig[epoch.k]);
   if (S.ds) h += rowHtml(batch, "d_" + batch.k, S.ds.dataset[batch.k], S.ds.dataset[batch.k] !== S.dsOrig.dataset[batch.k])
@@ -2161,16 +2184,23 @@ function stepsEstimate() {
   const scans = S.check?.dataset?.subsets;
   if (!scans || !S.ds) return null;
   let images = 0, samples = 0, unknown = false, minRepeat = Infinity, maxRepeat = 0;
+  const subs = [];
   for (const sub of S.ds.subsets) {
     const scan = scans.find(s => s.image_dir === sub.image_dir);
-    if (!scan?.ok) { unknown = true; continue; }
+    if (!scan?.ok) { unknown = true; subs.push(null); continue; }
     const repeat = parseInt(sub.num_repeats) || 1;
+    subs.push({ images: scan.num_images, repeat, samples: scan.num_images * repeat });
     images += scan.num_images;
     samples += scan.num_images * repeat;
     if (scan.num_images) { minRepeat = Math.min(minRepeat, repeat); maxRepeat = Math.max(maxRepeat, repeat); }
   }
   const perEpoch = Math.ceil(samples / batch);
-  return { images, samples, batch, epochs, perEpoch, total: perEpoch * epochs, unknown, minRepeat, maxRepeat };
+  return { images, samples, batch, epochs, perEpoch, total: perEpoch * epochs, unknown, minRepeat, maxRepeat, subs };
+}
+// 폴더별 한 줄: 이미지 수 × 반복 = 에포크당 학습 수
+function subEstimateText(s) {
+  if (!s) return "이미지 수를 아직 모릅니다(점검 전이거나 폴더가 없음)";
+  return `이미지 <b>${s.images.toLocaleString()}</b>장 × 반복 ${s.repeat} = 에포크당 <b>${s.samples.toLocaleString()}</b>장 학습`;
 }
 // 그림 한 장을 보는 횟수의 일반 범위 [그림 수 상한, 최소, 최대]. LoRA 경험칙이고 MOSS 로 잰 값이 아니다
 const SEEN_BANDS = [[50, 40, 120], [300, 20, 60], [1000, 10, 30], [Infinity, 8, 25]];
@@ -2233,7 +2263,10 @@ function updateStepEstimate() {
   syncCleanPicks();
   document.querySelectorAll("[data-scale]").forEach(el => el.innerHTML = alphaScaleText());
   const e = stepsEstimate();
-  document.querySelectorAll("[data-est]").forEach(el => { el.innerHTML = e ? EST_VIEWS[el.dataset.est](e) : "–"; });
+  document.querySelectorAll("[data-est]").forEach(el => {
+    const k = el.dataset.est;
+    el.innerHTML = !e ? "–" : k.startsWith("sub:") ? subEstimateText(e.subs?.[+k.slice(4)]) : EST_VIEWS[k](e);
+  });
   const card = $("#int8Card");
   if (card) card.outerHTML = int8CardHtml();
 }
@@ -2467,7 +2500,7 @@ function pickGalleryImage(img) {
 // kind 자동 마스크 종류, am 자동 만들기 진행, amInfo 사람 찾기 모델·파이썬 확인, paint 오른쪽을 마스크 그리기로
 const V = { data: null, loading: false, folder: -1, filter: "", shown: GALLERY_PAGE, sel: null, plan: null, error: "", query: "", seq: 0,
   mtab: "set", view: "black", kind: "person", overwrite: false, am: null, amInfo: null, amTimer: 0, paint: false, procOpen: true, mver: 0, picked: new Set(), anchor: null,
-  vae: false, maskOpen: false, maskCardOpen: false, maskSaving: false, lowOnly: false, maskShow: true, ovSeq: 0, upScope: "all", upSize: 512, upCap: 1.5 };
+  vae: false, maskOpen: false, maskCardOpen: false, maskSaving: false, lowOnly: false, maskOnly: false, maskShow: true, ovSeq: 0, upScope: "all", upSize: 512, upCap: 1.5 };
 try { const s = JSON.parse(localStorage.getItem("moss_ui_mask") || "{}"); for (const k of ["mtab", "view", "kind"]) if (s[k]) V[k] = s[k]; } catch (e) {}
 try { const c = parseFloat(localStorage.getItem("moss_ui_upcap")); if (c >= 1 && c <= 4) V.upCap = c; } catch (e) {}
 if (V.view !== "tint") V.view = "black";  // 기본은 검게(2026-11-12 '어둡게'를 뺌, 예전에 기억한 값도 검게로)
@@ -3073,11 +3106,14 @@ async function reloadPreviewData() {
   renderPreviewList();  // 해상도 카드(확대 대상 수)도 함께
   if (!V.paint) renderPreviewRight();
 }
+const hasMaskNow = img => !!img.mask || !!vMaskDraft(img);  // 저장한 마스크 + 그려 두고 저장 안 한 것
 const vAllImages = () => (V.data?.folders || []).flatMap(f => f.images);
 function previewImages() {
   const f = V.data?.folders || [];
   const list = V.folder < 0 || !f[V.folder] ? vAllImages() : f[V.folder].images;
-  const words = V.filter.split(/\s+/).filter(Boolean), low = V.lowOnly ? list.filter(isLow) : list;
+  const words = V.filter.split(/\s+/).filter(Boolean);
+  let low = V.lowOnly ? list.filter(isLow) : list;
+  if (V.maskOnly) low = low.filter(hasMaskNow);
   return words.length ? low.filter(i => { const c = (i.captions || []).join("\n").toLowerCase(); return words.every(w => c.includes(w)); }) : low;
 }
 // ---------------------------------------------------------------- 해상도(이미지 처리 탭 왼쪽 위, 2026-11-12 데이터셋 탭에서 옮김)
@@ -3329,8 +3365,9 @@ function renderPreviewList() {
     <div class="ghead"><b>폴더의 그림</b><span class="sub" id="vPickNote">저장된 데이터셋 기준 · Ctrl·Shift+클릭으로 여러 장</span><span style="flex:1"></span><button class="btn small primary" data-vmasksave="1" disabled title="현재 데이터셋의 저장 안 된 마스크를 모두 저장합니다. 다른 폴더나 검색 결과에 숨은 그림도 포함합니다.">마스크 일괄 저장</button><button class="btn small" id="vRefresh" data-dsrefresh ${REFRESHING ? "disabled" : ""} title="학습 폴더의 그림·캡션·마스크를 다시 읽습니다(폴더에서 그림이나 캡션을 고친 뒤). 데이터셋·출력 탭 등 이 폴더를 쓰는 모든 탭이 함께 새로 읽습니다">새로고침</button></div>
     <div class="gtools">${sel}
       <input type="text" id="vFilter" placeholder="캡션 검색 (예: eva)" title="캡션에 띄어 쓴 낱말이 모두 들어간 그림만 보여 줍니다" spellcheck="false" value="${esc(V.filter)}">
-      <button class="btn small ${V.lowOnly ? "on" : ""}" data-vlow="1" title="면적이 해상도²보다 작은 그림만 보여 줍니다">저해상도만 <span id="vLowN"></span></button>
-      <button class="btn small ${V.maskShow ? "on" : ""}" data-vmaskshow="1" title="마스크 직접 그리기처럼 loss 에서 빠지는 곳을 반투명 빨강으로 썸네일에 덮어 보여 줍니다(저장 안 된 마스크 포함)">마스크 보기</button><span class="gcount" id="vCount"></span></div>
+      <button class="btn small ${V.lowOnly ? "on" : ""}" data-vlow="1" title="면적이 해상도²보다 작은 그림만 보여 줍니다">저해상도만 (<span id="vLowN">0</span>장)</button></div>
+    <div class="gtools"><button class="btn small ${V.maskOnly ? "on" : ""}" data-vmaskonly="1" title="마스크가 있는 그림만 보여 줍니다(저장 안 된 마스크 포함)">마스크만 보기 (<span id="vMaskN">0</span>장)</button>
+      <button class="btn small swbtn ${V.maskShow ? "on" : ""}" data-vmaskshow="1" aria-pressed="${V.maskShow}" title="누를 때마다 켜고 끕니다. 켜면 loss 에서 빠지는 곳을 반투명 빨강으로 썸네일에 덮어 보여 줍니다(저장 안 된 마스크 포함)"><i></i>마스크 미리보기 <b></b></button><span class="gcount" id="vCount"></span></div>
     <div class="pv-scroll"><div id="vGrid" class="ggrid"></div></div>`;
   renderPreviewGrid();
   updateBucketRows(); updateFolds();
@@ -3351,8 +3388,9 @@ function renderPreviewGrid() {
   box.innerHTML = h + (list.length > V.shown ? `<button class="btn small gmore" data-vmore="1">더 보기 (${list.length - V.shown}장 남음)</button>` : "")
     + (list.length ? "" : `<div class="empty">검색 결과가 없습니다</div>`);
   const cnt = $("#vCount"), all = V.folder < 0 || !f[V.folder] ? vAllImages().length : f[V.folder].images.length;
-  if (cnt) cnt.textContent = V.filter || V.lowOnly ? `${list.length} / ${all}장` : "";
+  if (cnt) cnt.textContent = V.filter || V.lowOnly || V.maskOnly ? `${list.length} / ${all}장` : "";
   const ln = $("#vLowN"); if (ln) ln.textContent = vScopeImages().filter(isLow).length;
+  const mn = $("#vMaskN"); if (mn) mn.textContent = vScopeImages().filter(hasMaskNow).length;
   vPickNote();
   updateVMaskSave();
   if (V.maskShow) vDrawOverlays(list);
@@ -4104,9 +4142,13 @@ function numbersValid() {
   }
   return true;
 }
+// 새 설정 이름 = moss<오늘 YYMMDD>-<입력한 이름>, 같은 이름이 있으면 서버가 ' (2)'·' (3)'… 을 붙인다(moss_ui.make_profile_dir)
+const profilePrefix = () => { const d = new Date(), p = n => String(n).padStart(2, "0");
+  return `moss${p(d.getFullYear() % 100)}${p(d.getMonth() + 1)}${p(d.getDate())}-`; };
+const profileBaseName = s => String(s || "").trim().replace(/^moss\d{6}-/i, "").trim().replace(/\s*\(\d+\)$/, "").trim();
 function showSaveAs(on) {
   $("#saveAsBox").hidden = !on; $("#btnSaveAs").hidden = on;
-  if (on) { $("#saveAsName").value = S.cfg.output_name || ""; $("#saveAsName").focus(); $("#saveAsName").select(); }
+  if (on) { $("#saveAsPrefix").textContent = profilePrefix(); $("#saveAsName").value = profileBaseName(S.cfg.output_name); $("#saveAsName").focus(); $("#saveAsName").select(); }
 }
 let saving = false;
 async function saveAs() {
@@ -4119,7 +4161,7 @@ async function saveAs() {
     const r = await api("/api/save_profile", { config_path: S.configPath, name, ...collectChanges() });
     showSaveAs(false);
     await load(r.config_path, { keepPost: true, datasetChanged: r.dataset_changed });
-    toast(`'${name}' 설정으로 저장했습니다. 출력 파일 이름도 ${name} 로 맞췄습니다`);
+    toast(`'${r.name}' 설정으로 저장했습니다. 출력 파일 이름도 ${r.name} 로 맞췄습니다`);
   } catch (e) { toast("저장 실패: " + e.message, true); }
   finally { saving = false; }
 }
@@ -4868,10 +4910,20 @@ const SAMPLE_PARTS_RE = /_(e\d{6}|\d{6})_(\d+)_\d{14}(?:_\d+)?\.[^.]+$/;  // <�
 // ---------------------------------------------------------------- 결과 탭: 실행 목록 (Fizgig 의 Runs 참고)
 // UI 로 시작한 학습마다 카드 하나(ui_logs/train_<시각>.log). 샘플 미리보기로 어떤 실행이었는지 보여 주고, 이어하기·에포크 비교·메모·
 // 이 설정 불러오기·삭제(휴지통)를 둔다. 샘플 전체는 모니터 탭에 있다.
-const RN = { runs: null, err: "", panel: {}, sig: "", refresh: null, ratingSaves: new Set(), short: false };
+const RN = { runs: null, err: "", panel: {}, sig: "", refresh: null, ratingSaves: new Set(), short: false, grades: new Set([0, 1, 2, 3, 4, 5]), query: "", scope: "name" };
 const isShortRun = r => r.step == null && r.status !== "running" && r.status !== "broken";  // 학습 단계 전에 끝난 실행(설정 오류 등)
 const RUN_BADGE = { running: ["학습 중", "run"], done: ["완료", "done"], stopped: ["중지됨", "stop"], error: ["오류", "err"], ended: ["중단됨", "end"], broken: ["기록 오류", "err"] };
 const RUN_GRADES = ["", "최악", "별로", "그냥", "잘됨", "완벽"];
+const runGrade = r => Number.isInteger(r.rating) && RUN_GRADES[r.rating] ? r.rating : 0;  // 0 = 평가없음
+// 검색: 띄어 쓴 낱말이 모두 들어간 실행. 설정 이름 = 설정 파일 이름 + 카드 제목(출력 이름)
+const RUN_SCOPES = { name: ["설정 이름", r => `${String(r.config_path || "").split(/[\\/]/).pop().replace(/\.toml$/i, "")}\n${r.output_name || ""}`],
+  notes: ["메모", r => r.notes || ""], dirs: ["학습 폴더", r => (r.dirs || []).join("\n")] };
+function runMatches(r) {
+  const words = RN.query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const text = RUN_SCOPES[RN.scope][1](r).toLowerCase();
+  return words.every(w => text.includes(w));
+}
 const RUN_LR_FORMAT = new Intl.NumberFormat("en", { useGrouping: false, maximumSignificantDigits: 21 });
 function refreshTrainRuns() {
   RN.refresh ??= (async () => {
@@ -4947,6 +4999,8 @@ function runCardHtml(r) {
     `<div class="run-setting"${tip ? ` title="${esc(tip)}"` : ""}><dt>${name}</dt><dd>${value}</dd></div>`).join("");
   const secondary = [r.optimizer && `<span>옵티마이저 <b>${esc(r.optimizer)}</b></span>`,
     r.scheduler && `<span>스케줄러 <b>${esc(r.scheduler)}</b></span>`,
+    r.dop && `<span title="트리거를 뺀 캡션으로 원래 모델을 목표로 하는 손실을 ${esc(r.dop.every)}스텝마다 무게 ${esc(r.dop.weight)} 로 더함">DOP <b>켬 · 무게 ${esc(r.dop.weight)} · ${esc(r.dop.every)}스텝마다</b></span>`,
+    r.masked && `<span title="마스크 밖(.msk 의 검은 곳·투명한 곳)은 학습하지 않음"><b>mask학습</b></span>`,
     isShortRun(r) && "<span>학습 단계 전에 끝남</span>"].filter(Boolean).join("");
   const cumulative = r.run_segments > 1;
   const durationLabel = r.duration_incomplete ? "확인된 실행 시간" : cumulative ? "누적 학습 시간" : "실행 시간";
@@ -4956,7 +5010,7 @@ function runCardHtml(r) {
   const contTip = !st ? "이 실행의 이어하기 지점이 없습니다(중지 버튼으로 멈춘 학습만 남습니다)" : running ? "학습 중에는 이어할 수 없습니다" : "이 지점에서 이 실행의 설정으로 이어 학습하도록 실행 탭에 골라 둡니다(시작은 직접 누름)";
   const prev = (r.previews || []).map(x => `<figure data-runsample="${esc(x.path)}" title="P${x.idx + 1} · ${colName(x.col)}"><img loading="lazy" src="${thumbUrl(x.path)}" alt=""><figcaption>P${x.idx + 1}</figcaption></figure>`).join("");
   const panel = RN.panel[r.id];
-  const grade = Number.isInteger(r.rating) && RUN_GRADES[r.rating] ? r.rating : 0;
+  const grade = runGrade(r);
   const ratingOpen = panel === "rate", ratingId = `run-rating-${esc(r.id)}`;
   return `<div class="run-card${r.status === "running" ? " live" : ""}" data-run="${esc(r.id)}">
     <div class="run-overview${r.notes ? " has-note" : ""}">
@@ -5004,16 +5058,29 @@ function renderRuns() {
   const pane = $("#pane-results");
   const runs = RN.runs || [];
   $("#sampleCount").textContent = runs.length;
-  const sig = JSON.stringify([runs, RN.err, RN.panel, S.running, RN.short, [...RN.ratingSaves]]);
+  const sig = JSON.stringify([runs, RN.err, RN.panel, S.running, RN.short, [...RN.grades], RN.query, RN.scope, [...RN.ratingSaves]]);
   if (sig === RN.sig) return;  // 주기적 갱신이 스크롤·입력 중인 메모를 건드리지 않게
   if (pane.contains(document.activeElement) && document.activeElement.matches("[data-runnotes]")) return;
   RN.sig = sig;
   if (RN.err && !RN.runs) { pane.innerHTML = `<div class="empty">실행 목록을 읽지 못했습니다: ${esc(RN.err)}</div>`; return; }
   if (!RN.runs) { pane.innerHTML = `<div class="empty">실행 목록을 읽는 중…</div>`; return; }
-  const nShort = runs.filter(isShortRun).length, shown = RN.short ? runs : runs.filter(r => !isShortRun(r));
-  pane.innerHTML = `<div class="runs-head"><b>실행</b><span>UI 로 시작한 학습 ${runs.length}개 · 최신순. 샘플 전체는 모니터 탭에서 봅니다.</span><span style="flex:1"></span>`
-    + (nShort ? `<label title="설정 오류 등으로 학습 단계에 들어가기 전에 끝난 실행"><input type="checkbox" data-runshort ${RN.short ? "checked" : ""}> 학습 전에 끝난 실행 ${nShort}개도 보기</label>` : "") + `</div>`
-    + (shown.length ? shown.map(runCardHtml).join("") : `<div class="empty">아직 실행이 없습니다 — 실행 탭에서 학습을 시작하면 여기에 남습니다</div>`);
+  // 머리줄·평가 버튼·목록만 갈아 끼운다. 검색칸은 그대로 두어야 한글 조합과 커서가 끊기지 않는다
+  if (!$("#runsList")) pane.innerHTML = `<div class="runs-head" id="runsHead"></div>
+    <div class="runs-filter"><select data-runscope title="검색 대상">${Object.entries(RUN_SCOPES).map(([k, [label]]) => `<option value="${k}" ${k === RN.scope ? "selected" : ""}>${label}</option>`).join("")}</select>
+      <input type="search" data-runquery placeholder="검색" title="띄어 쓴 낱말이 모두 들어간 실행만 보여 줍니다" spellcheck="false" value="${esc(RN.query)}">
+      <div class="grades" id="runsGrades" role="group" aria-label="평가별 보기"></div></div>
+    <div id="runsList"></div>`;
+  const nShort = runs.filter(isShortRun).length;
+  const pool = (RN.short ? runs : runs.filter(r => !isShortRun(r))).filter(runMatches);  // 평가 버튼의 개수는 검색 결과 기준
+  const shown = pool.filter(r => RN.grades.has(runGrade(r)));
+  const filtered = RN.query.trim() || RN.grades.size < RUN_GRADES.length;
+  $("#runsHead").innerHTML = `<b>실행</b><span>UI 로 시작한 학습 ${runs.length}개 · 최신순.${filtered ? ` <strong>${shown.length}개 표시 중.</strong>` : ""} 샘플 전체는 모니터 탭에서 봅니다.</span><span style="flex:1"></span>`
+    + (nShort ? `<label title="설정 오류 등으로 학습 단계에 들어가기 전에 끝난 실행"><input type="checkbox" data-runshort ${RN.short ? "checked" : ""}> 학습 전에 끝난 실행 ${nShort}개도 보기</label>` : "");
+  const focused = document.activeElement?.dataset?.rungrade;
+  $("#runsGrades").innerHTML = [5, 4, 3, 2, 1, 0].map(g => `<button type="button" class="btn small rflt ${RN.grades.has(g) ? "on" : ""}" data-rungrade="${g}" data-grade="${g}" aria-pressed="${RN.grades.has(g)}">${RUN_GRADES[g] || "평가없음"} (${pool.filter(r => runGrade(r) === g).length})</button>`).join("");
+  if (focused !== undefined) $(`#runsGrades [data-rungrade="${focused}"]`)?.focus();
+  $("#runsList").innerHTML = shown.length ? shown.map(runCardHtml).join("")
+    : `<div class="empty">${runs.length ? "검색어와 평가 필터에 맞는 실행이 없습니다" : "아직 실행이 없습니다 — 실행 탭에서 학습을 시작하면 여기에 남습니다"}</div>`;
 }
 const runById = id => (RN.runs || []).find(r => r.id === id);
 const runRatingButton = id => $(`[data-run="${CSS.escape(id)}"] [data-runact="rate"]`);
@@ -5083,6 +5150,7 @@ async function runDelete(r) {
 }
 let runNoteTimer = null;
 $("#pane-results").addEventListener("input", e => {
+  if (e.target.matches("[data-runquery]")) { RN.query = e.target.value; renderRuns(); return; }
   const ta = e.target.closest("[data-runnotes]"); if (!ta) return;
   const id = ta.closest("[data-run]").dataset.run, said = ta.parentElement.querySelector("[data-runsaid]");
   said.textContent = "";
@@ -5092,7 +5160,10 @@ $("#pane-results").addEventListener("input", e => {
     catch (err) { said.textContent = err.message; }
   }, 600);
 });
-$("#pane-results").addEventListener("change", e => { if (e.target.matches("[data-runshort]")) { RN.short = e.target.checked; renderRuns(); } });
+$("#pane-results").addEventListener("change", e => {
+  if (e.target.matches("[data-runshort]")) { RN.short = e.target.checked; renderRuns(); }
+  else if (e.target.matches("[data-runscope]")) { RN.scope = e.target.value; renderRuns(); }
+});
 $("#pane-results").addEventListener("focusout", e => { if (e.target.matches?.("[data-runnotes]")) setTimeout(renderRuns, 700); });
 $("#pane-results").addEventListener("keydown", e => {
   if (e.key !== "Escape" || !e.target.closest(".run-rating-options, [data-runact='rate']")) return;
@@ -5104,6 +5175,8 @@ $("#pane-results").addEventListener("keydown", e => {
   runRatingButton(id)?.focus();
 });
 $("#pane-results").addEventListener("click", async e => {
+  const gb = e.target.closest("[data-rungrade]");
+  if (gb) { const g = +gb.dataset.rungrade; if (!RN.grades.delete(g)) RN.grades.add(g); renderRuns(); return; }
   const s = e.target.closest("[data-runsample]");
   if (s) return openRunSV(s.closest("[data-run]").dataset.run, s.dataset.runsample);
   const b = e.target.closest("[data-runact], [data-runrate]"); if (!b) return;
@@ -5993,10 +6066,13 @@ const PRESET_NEG = { user: USER_NEG, fizgig: "worst quality, bad anatomy, waterm
 const SX_PRESETS = [["user", "ComfyUI (dpmpp_2m·beta57·50스텝·CFG 3.5)"], ["fizgig", "Fizgig (res_multistep·simple·30스텝·CFG 4·SLG 22)"], ["official", "sd-scripts 공식 (Euler 30스텝·CFG 3)"]];
 const SG_DEF = { model: "sample", preset: "", steps: "", cfg: "", prompt: "", inc: "", exc: "censored, mosaic censoring", negative: null, seed: "1", seedFix: true, w: "1024", h: "1024" };
 const SG = (() => { try { return { ...SG_DEF, ...JSON.parse(localStorage.getItem("moss_studio_gen") || "{}") }; } catch (e) { return { ...SG_DEF }; } })();
+// 네거티브는 설정·프리셋·기록과 상관없는 프로그램 공용 값(2026-12-08 사용자 요청): 한 번 고치면 어느 설정에서도 같다. 별도 키 moss_studio_neg
+try { const gn = localStorage.getItem("moss_studio_neg"); if (gn !== null) SG.negative = gn; } catch (e) {}
+function sgNegSave() { try { localStorage.setItem("moss_studio_neg", SG.negative ?? ""); } catch (e) {} }
 const ST = { info: null, cfg: null, primary: null, donor: null, str: "1", dstr: "1", p: Array(SB_N).fill(1), d: Array(SB_N).fill(1), lock: Array(SB_N).fill(false),
   undo: [], redo: [], snap: null, imgs: {}, pending: new Set(), job: null, auto: true, nolora: false, timer: 0, luckyN: "4", luckyLo: "0", luckyHi: "1.5", secs: {}, saveDest: "output" };
-const RY = { viewHist: false, jobView: null, hist: null, histFor: "", histCur: null, refDraft: null, recordingSnap: null, jobSnap: null, jobImgs: {}, lb: null, group: "", latest: null, from: "", fromGroup: "", checked: {}, str: "1", none: true, imgs: {}, pending: new Set(), errs: {}, job: null, pos: 0, play: 0, items: [],
-  sendKey: null, sendName: "" };
+const RY = { viewHist: false, jobView: null, hist: null, histFor: "", histCur: null, refDraft: null, recordingSnap: null, jobSnap: null, jobImgs: {}, lb: null, group: "", latest: null, from: "", fromGroup: "", checked: {}, str: "1", none: true, imgs: {}, pending: new Set(), errs: {}, job: null, queue: [], pos: 0, play: 0, items: [],
+  sendKey: null, sendName: "", batchSend: null };
 const SX = { seq: null, timer: 0, alive: false, status: "", training: false, prog: null };
 const studioSrc = f => "/api/studio/image?file=" + encodeURIComponent(String(f).split(/[\\/]/).pop());
 const fmtB = v => (Math.round(v * 100) / 100).toFixed(2);
@@ -6029,7 +6105,6 @@ async function postSyncToConfig() {
   if (S.configPath !== cfg) return;  // 그사이 또 바뀜
   const name = ST.info.output_name || "", grp = (ST.info.groups || []).find(g => g.name === name);
   if (ST.info.preset && SX_PRESETS.some(([v]) => v === ST.info.preset)) SG.preset = ST.info.preset;
-  SG.negative = ST.info.negative || PRESET_NEG[SG.preset] || "";
   const p = (S.pitems || []).find(x => x.prompt);
   if (p) { SG.steps = ""; SG.cfg = ""; sgFromPrompt(p); }
   sgSave();
@@ -6056,7 +6131,7 @@ async function loadStudioInfo(forConfig) {
   if (SX.seq === null) SX.seq = ST.info.worker?.seq || 0;
   SX.alive = !!ST.info.worker?.alive; SX.training = !!ST.info.training;
   if (!SG.preset) SG.preset = ST.info.preset || "user";
-  if (SG.negative === null) SG.negative = ST.info.negative || PRESET_NEG[SG.preset] || "";
+  if (SG.negative === null) { SG.negative = ST.info.negative || PRESET_NEG[SG.preset] || ""; sgNegSave(); }
   if (!(ST.info.models || []).some(m => m.key === SG.model)) SG.model = ST.info.models?.[0]?.key || "sample";
   if (!SG.prompt) { const p = (S.pitems || []).find(x => x.prompt); if (p) sgFromPrompt(p); }
   // 학습 이름은 늘 최신 학습(파일 시각이 가장 늦은 묶음 = groups[0]) 기준(2026-11-12 사용자 요청). 더 새 학습이 생기면 그쪽으로 바꾸고,
@@ -6073,7 +6148,6 @@ async function loadStudioInfo(forConfig) {
 }
 function sgFromPrompt(p) {
   SG.prompt = tgWithInc(String(p.prompt || "").trim());
-  if (p.negative) SG.negative = String(p.negative).trim();
   if (p.w) SG.w = String(p.w); if (p.h) SG.h = String(p.h);
   if (p.d) SG.seed = String(p.d); if (p.l) SG.cfg = String(p.l);
 }
@@ -6675,7 +6749,7 @@ function sxEvent(ev) {
   else if (ev.ev === "image" && ry) { if (!RY.viewHist) RY.imgs[ev.key] = ev.file; if (RY.jobImgs) { RY.jobImgs[ev.key] = String(ev.file).split(/[\\/]/).pop(); ryHistRunUpdate(true); } delete RY.errs[ev.key]; RY.pending.delete(ev.key); ryRefresh(); }
   else if (["done", "cancelled", "error"].includes(ev.ev) && (st || ry)) {
     if (ev.ev === "error") toast(ev.msg, true);
-    st ? stJobEnd() : ryJobEnd();
+    st ? stJobEnd() : ryJobEnd(ev.ev === "done");
   } else if (ev.ev === "stopped" || ev.ev === "exit") SX.alive = false;
   else if (ev.ev === "status") SX.status = ev.text;
 }
@@ -6694,9 +6768,7 @@ async function sxUnload() {
 function sgInput(el) {
   const k = el.dataset.sg;
   SG[k] = el.value;
-  if (k === "preset" && (SG.negative === "" || Object.values(PRESET_NEG).includes(SG.negative))) {
-    SG.negative = PRESET_NEG[el.value] ?? ""; document.querySelectorAll('[data-sg="negative"]').forEach(x => x.value = SG.negative);
-  }
+  if (k === "negative") sgNegSave();
   document.querySelectorAll(`[data-sg="${k}"]`).forEach(x => { if (x !== el) x.value = el.value; });
   if (["prompt", "seed", "negative", "preset"].includes(k)) sgBrief();
   if (k === "w" || k === "h") document.querySelectorAll("[data-sgsize]").forEach(x => x.value = PROMPT_SIZES.some(([w, h]) => String(w) === SG.w && String(h) === SG.h) ? `${SG.w}x${SG.h}` : "");
@@ -7074,6 +7146,7 @@ function rykSync() {
     k.classList.toggle("dis", i < from || rej); k.classList.toggle("rej", rej);
     k.dataset.st = rr?.star ? "★" + (rr.star > 1 ? rr.star : "") : ""; k.dataset.fl = rr?.fail ? (rr.fail > 1 ? String(rr.fail) : " ") : "";
   });
+  rySyncBatchSend();
 }
 function rykDown(e) {
   const k = e.target.closest?.("[data-ryk]"); if (!k || e.button !== 0) return;
@@ -7112,13 +7185,18 @@ function ryAllItems() {
   if (RY.none) items.unshift({ key: "none", label: "LoRA 없음", path: null, name: "" });
   return items;
 }
-// 보내기 카드: 지금 보는 그림의 LoRA 를 ComfyUI LoRA 폴더로 보내기 + 별 받은 에포크
+function ryExportItems() {
+  const g = ryGroupObj(), from = ryFromIdx(g), ratings = ryRatings();
+  return (g?.models || []).filter((m, i) => i >= from && RY.checked[m.path] !== false && !ryRejected(m.path, ratings));
+}
+// 보내기 카드: 지금 보는 LoRA, 학습 결과에서 고른 LoRA, 별 받은 에포크
 function ryUseHtml() {
   return `<div class="card"><div class="ch">보내기<span class="sub">고른 에포크를 ComfyUI LoRA 폴더로 보냅니다</span></div><div class="body">
     <div class="sx-bar">
       <div class="sx-f grow"><label>보낼 이름 (지금 보는 그림의 LoRA)</label><input type="text" data-rysendname value="${esc(RY.sendName)}"></div>
       <div class="sx-f grow"><label>ComfyUI LoRA 폴더</label><input type="text" data-comfydir value="${esc(comfyDir())}"></div>
-      <button class="btn primary" data-rysend>ComfyUI 로 보내기</button></div>
+      <button class="btn primary" data-rysend>ComfyUI 로 보내기</button>
+      <button class="btn" data-rysendall title="학습 결과에서 활성화된 LoRA 파일을 원래 이름으로 보냅니다">에포크 전부 보내기</button></div>
     <div class="st-note" id="rySendNote"></div>${ryStarsHtml()}</div></div>`;
 }
 // 보낼 이름 기본값: 에포크 파일의 원래 이름
@@ -7171,7 +7249,7 @@ function renderRoyale() {
       : `<div class="empty">출력 폴더에 LoRA 가 없습니다</div>`}
     </div></div>`
     + sgHtml();
-  ryRefresh(); sxStatus(); ryHistLoad();
+  rySyncBatchSend(); ryRefresh(); sxStatus(); ryHistLoad();
 }
 function ryRefresh() { ryStrip(); ryDraw(); }
 // ── 비교 기록(2026-11-12 사용자 요청): '모두 그리기'가 끝나면 저절로 남고(서버 .studio_out/history/<학습>/), 무대 오른쪽 목록에서
@@ -7212,11 +7290,18 @@ function ryRatings() {
   for (const e of RY.hist || []) for (const [k, f] of Object.entries(e.imgs || {})) if (out[k] && e.time > out[k].t) { out[k].img = f; out[k].t = e.time; }
   return out;
 }
-const ryRejected = path => RY.histFor === RY.group && ryIsRej(ryRatings()[path]?.fail);
+const ryRejected = (path, ratings) => RY.histFor === RY.group && ryIsRej((ratings || ryRatings())[path]?.fail);
 const ryCurEntry = () => (RY.histFor === RY.group && RY.hist?.find(e => e.id === RY.histCur)) || null;
+// 그리는 중(기록이 아직 없을 때) 평가는 RY.jobRate 에 모았다가 기록을 남길 때 함께 보낸다(2026-12-08 사용자 요청)
+const ryLiveRating = () => !!RY.job && !RY.viewHist && !RY.histCur;
+const ryRateOf = key => (ryLiveRating() ? RY.jobRate?.[key] : ryCurEntry()?.rate?.[key]) || 0;
 function ryRateTarget() {
   const it = RY.items[Math.round(RY.pos)], e = ryCurEntry();
   if (!it || !it.path) return { why: "LoRA 에포크 그림만 평가합니다" };
+  if (ryLiveRating()) {
+    if (!RY.jobImgs[it.key]) return { why: "이 에포크 그림이 아직 나오지 않았습니다" };
+    return { it, live: true, v: RY.jobRate?.[it.key] || 0 };
+  }
   if (!e) return { why: "평가는 비교 기록에 남은 그림에 합니다 — '모두 그리기'가 끝나거나 오른쪽 기록을 불러오면 됩니다" };
   if (!e.imgs[it.key]) return { why: "이 기록에는 이 에포크 그림이 없습니다" };
   return { it, e, v: e.rate?.[it.key] || 0 };
@@ -7231,12 +7316,18 @@ function ryRateSync() {
 async function ryRate(v) {
   const t = ryRateTarget(); if (!t.it) { toast(t.why, true); return; }
   const value = t.v === v ? 0 : v;
+  if (t.live) {
+    RY.jobRate = RY.jobRate || {};
+    if (value) RY.jobRate[t.it.key] = value; else delete RY.jobRate[t.it.key];
+    ryRateSync(); ryStrip(); ryDraw(); rykSync();
+    return;
+  }
   try {
     const r = await api("/api/studio/history/rate", { group: RY.group, id: t.e.id, key: t.it.key, value });
     RY.hist = r.entries;
   } catch (e) { toast(e.message, true); return; }
   ryRateSync(); ryStrip(); ryDraw(); rykSync(); ryHistRender();
-  const box = $("#ryStars"); if (box) box.outerHTML = ryStarsHtml();
+  const box = $("#ryStars"); if (box) { box.outerHTML = ryStarsHtml(); rySyncBatchSend(); }
 }
 // 보내기 카드 안: 별 받은 에포크 카드(★ 많은 순, 같으면 늦은 에포크). '모두 보내기'(2026-11-15 사용자 요청)
 function ryStarList() {
@@ -7247,7 +7338,7 @@ function ryStarList() {
 function ryStarsHtml() {
   const g = ryGroupObj(), rt = ryRatings(), list = ryStarList();
   const rej = (g?.models || []).filter(m => ryIsRej(rt[m.path]?.fail));
-  return `<div class="ry-stars" id="ryStars"><div class="ry-shead"><b>별 받은 에포크</b><span class="sub">모든 비교 기록의 합격 ★ 수 · 그림 오른쪽 아래 ★(합격)·깨진 별(불합격)로 평가, ${RY_REJECT ? `불합격 ${RY_REJECT}번이면 다음 모두 그리기에서 빠짐(기준은 비교 기록 아래)` : "불합격 제외 꺼짐(비교 기록 아래에서 켬)"}</span>${list.length ? `<button class="btn small primary ry-sall" data-rystarall title="별 받은 에포크 파일 ${list.length}개를 이름 그대로 ComfyUI LoRA 폴더(위 칸)로 보냅니다. 같은 이름이 있으면 한 번에 묻습니다">별 받은 에포크 모두 보내기 (${list.length}개)</button>` : ""}</div>
+  return `<div class="ry-stars" id="ryStars"><div class="ry-shead"><b>별 받은 에포크</b><span class="sub">모든 비교 기록의 합격 ★ 수 · 그림 오른쪽 아래 ★(합격)·깨진 별(불합격)로 평가, ${RY_REJECT ? `불합격 ${RY_REJECT}번이면 다음 모두 그리기에서 빠짐(기준은 비교 기록 아래)` : "불합격 제외 꺼짐(비교 기록 아래에서 켬)"}</span>${list.length ? `<button class="btn small primary ry-sall" data-rystarall${RY.batchSend ? " disabled" : ""} title="별 받은 에포크 파일 ${list.length}개를 이름 그대로 ComfyUI LoRA 폴더(위 칸)로 보냅니다. 같은 이름이 있으면 한 번에 묻습니다">별 받은 에포크 모두 보내기 (${list.length}개)</button>` : ""}</div>
     ${list.length ? `<div class="ry-scards">${list.map(({ m, r }) => `<div class="ry-scard">
       ${r.img ? `<img src="${studioSrc(r.img)}" alt="" loading="lazy">` : `<div class="ph"></div>`}
       <div class="t"><b>${esc(ryLabel(m.name))}</b><span class="st">${"★".repeat(Math.min(r.star, 5))}${r.star > 5 ? ` ${r.star}` : ""}</span>${r.fail ? `<span class="fl" title="불합격 ${r.fail}번">${brokenStar()}${r.fail}</span>` : ""}</div>
@@ -7266,28 +7357,53 @@ async function rySendPath(path, overwrite) {
     else toast(e.message, true);
   }
 }
-// 별 받은 에포크를 모두 ComfyUI LoRA 폴더로(이름 그대로). 먼저 덮어쓰지 않고 보내 보고, 같은 이름이 있던 것만 모아 한 번에 묻는다
-async function rySendStars() {
-  const list = ryStarList().map(x => x.m), dir = comfyDir().trim();
-  if (!list.length) { toast("별 받은 에포크가 없습니다", true); return; }
+function rySyncBatchSend() {
+  const all = $("[data-rysendall]"), stars = $("[data-rystarall]"), batch = RY.batchSend;
+  if (batch) {
+    if (all) all.disabled = true;
+    if (stars) stars.disabled = true;
+    const active = batch.kind === "all" ? all : stars;
+    if (active) active.textContent = batch.progress;
+    return;
+  }
+  if (all) {
+    const count = ryExportItems().length;
+    all.disabled = !count;
+    all.textContent = `에포크 전부 보내기 (${count}개)`;
+  }
+  if (stars) {
+    stars.disabled = false;
+    stars.textContent = `별 받은 에포크 모두 보내기 (${ryStarList().length}개)`;
+  }
+}
+// 원래 이름으로 복사하고, 이름이 겹치는 파일만 모아 덮어쓰기를 한 번 묻는다.
+async function rySendBatch(kind, list) {
+  if (RY.batchSend || !list.length) return;
+  const dir = comfyDir().trim(), configPath = S.configPath;
   if (!dir) { toast("ComfyUI LoRA 폴더를 입력하세요", true); return; }
-  const btn = $("[data-rystarall]"), busy = t => { if (btn) { btn.disabled = !!t; btn.textContent = t || `별 받은 에포크 모두 보내기 (${list.length}개)`; } };
-  const sent = [], clash = [], failed = [];
-  const send = async (m, overwrite) => api("/api/lora_export", { config_path: S.configPath, src: m.path, dest_dir: dir, name: m.name, overwrite });
-  for (const [k, m] of list.entries()) {
-    busy(`보내는 중 ${k + 1}/${list.length}…`);
-    try { await send(m, false); sent.push(m); }
-    catch (e) { if (e.data?.conflict) clash.push(m); else failed.push(`${m.name}: ${e.message}`); }
-  }
-  if (clash.length && await askConfirm("같은 이름의 파일이 있습니다", `ComfyUI 폴더에 이미 있는 파일 ${clash.length}개:\n${clash.map(m => "· " + m.name).join("\n")}\n\n덮어쓸까요? 되돌릴 수 없습니다. 취소하면 이 파일들은 건너뜁니다.`, "모두 덮어쓰기")) {
-    for (const [k, m] of clash.entries()) {
-      busy(`덮어쓰는 중 ${k + 1}/${clash.length}…`);
-      try { await send(m, true); sent.push(m); clash[k] = null; } catch (e) { failed.push(`${m.name}: ${e.message}`); clash[k] = null; }
+  const progress = label => { RY.batchSend = { kind, progress: label }; rySyncBatchSend(); };
+  const clash = [], failed = [];
+  let sent = 0, skipped = 0;
+  const send = (m, overwrite) => api("/api/lora_export", { config_path: configPath, src: m.path, dest_dir: dir, name: m.name, overwrite });
+  try {
+    for (const [k, m] of list.entries()) {
+      progress(`보내는 중 ${k + 1}/${list.length}…`);
+      try { await send(m, false); sent++; }
+      catch (e) { if (e.data?.conflict) clash.push(m); else failed.push(`${m.name}: ${e.message}`); }
     }
+    if (clash.length) {
+      if (await askConfirm("같은 이름의 파일이 있습니다", `ComfyUI 폴더에 이미 있는 파일 ${clash.length}개:\n${clash.map(m => "· " + m.name).join("\n")}\n\n덮어쓸까요? 되돌릴 수 없습니다. 취소하면 이 파일들은 건너뜁니다.`, "모두 덮어쓰기")) {
+        for (const [k, m] of clash.entries()) {
+          progress(`덮어쓰는 중 ${k + 1}/${clash.length}…`);
+          try { await send(m, true); sent++; } catch (e) { failed.push(`${m.name}: ${e.message}`); }
+        }
+      } else skipped = clash.length;
+    }
+    toast(`ComfyUI 폴더로 ${sent}개 보냈습니다${skipped ? ` · 같은 이름이라 건너뜀 ${skipped}개` : ""}${failed.length ? ` · 실패 ${failed.length}개: ${failed[0]}` : ""}`, failed.length > 0);
+  } finally {
+    RY.batchSend = null;
+    rySyncBatchSend();
   }
-  busy("");
-  const skipped = clash.filter(Boolean).length;
-  toast(`ComfyUI 폴더로 ${sent.length}개 보냈습니다${skipped ? ` · 같은 이름이라 건너뜀 ${skipped}개` : ""}${failed.length ? ` · 실패 ${failed.length}개: ${failed[0]}` : ""}`, failed.length > 0);
 }
 function ryStarGo(path) {
   let i = RY.items.findIndex(it => it.key === path);
@@ -7315,7 +7431,8 @@ function ryHistRunHtml() {
     ${lastImg ? `<img src="${studioSrc(lastImg)}" alt="">` : `<div class="ry-hspin"></div>`}
     <div class="t"><div class="p"><b class="run">● 그리는 중</b> ${esc(tgEffectiveOf(snap.sg || {}).slice(0, 60))}</div>
       <div class="m">${done}/${total}장${step} · 시드 ${esc(snap.sg?.seed || "")} · 세기 ${esc(snap.str)}</div>${RY.viewHist ? `<div class="m back">↩ 누르면 그리는 중인 비교로</div>` : ""}
-      <div class="ry-hbar"><span style="width:${Math.round(frac * 100)}%"></span></div></div></div>`;
+      <div class="ry-hbar"><span style="width:${Math.round(frac * 100)}%"></span></div></div></div>`
+    + RY.queue.map((q, i) => `<div class="ry-hitem"><div class="t"><div class="p"><b>⏳ 대기 ${i + 1}</b> ${esc(tgEffectiveOf(q.snap.sg || {}).slice(0, 60))}</div><div class="m">${q.items.length}장 · 시드 ${esc(q.snap.sg?.seed || "")} · 세기 ${esc(q.snap.str)}</div></div></div>`).join("");
 }
 let ryHistRunAt = 0;
 function ryHistRunUpdate(force) {  // 진행 이벤트는 자주 오므로 0.4초에 한 번만 다시 그린다
@@ -7323,7 +7440,7 @@ function ryHistRunUpdate(force) {  // 진행 이벤트는 자주 오므로 0.4�
   ryHistRunAt = performance.now();
   const el = $("#ryHist"); if (!el) return;
   const cur = el.querySelector("[data-ryhistrun]"), html = ryHistRunHtml();
-  if (cur && html) cur.outerHTML = html; else ryHistRender();
+  if (cur && html && !RY.queue.length) cur.outerHTML = html; else ryHistRender();  // 대기 카드가 붙으면 통째로 다시 그린다
 }
 function ryHistHtml() {
   const list = RY.histFor === RY.group ? RY.hist : null, run = ryHistRunHtml();
@@ -7346,15 +7463,15 @@ function ryHistHtml() {
 }
 function ryRatedRefresh() {
   ryRateSync(); ryStrip(); ryDraw(); rykSync();
-  const box = $("#ryStars"); if (box) box.outerHTML = ryStarsHtml();
+  const box = $("#ryStars"); if (box) { box.outerHTML = ryStarsHtml(); rySyncBatchSend(); }
 }
 async function ryHistRecord(viewing) {
-  const snap = RY.jobSnap, imgs = RY.jobImgs; RY.jobSnap = null; RY.jobImgs = {};
+  const snap = RY.jobSnap, imgs = RY.jobImgs, jobRate = RY.jobRate || {}; RY.jobSnap = null; RY.jobImgs = {}; RY.jobRate = {};
   if (!snap || !Object.keys(imgs).length) return;
   RY.recordingSnap = snap;
   const current = RY.histCur;
   try {
-    const r = await api("/api/studio/history/add", { group: snap.group, entry: { ...snap, imgs } });
+    const r = await api("/api/studio/history/add", { group: snap.group, entry: { ...snap, imgs, rate: jobRate } });
     // 그리는 동안 다른 기록을 보고 있었으면 그 기록을 그대로 보여 준다(새 기록은 목록 맨 위에만)
     if (RY.group === snap.group) { RY.hist = r.entries; RY.histFor = snap.group; if (!viewing && !RY.job && RY.histCur === current) RY.histCur = r.id; ryHistRender(); ryRatedRefresh(); refViewsUpdate(); }
     if (r.warning) toast(r.warning, true);
@@ -7367,7 +7484,7 @@ function ryHistOpen(id) {
   RY.viewHist = !!RY.job;
   RY.refDraft = null;
   ryPlay(false);
-  for (const k of ["model", "preset", "steps", "cfg", "prompt", "negative", "seed", "w", "h", "inc", "exc"]) if (e.sg?.[k] !== undefined && e.sg[k] !== null) SG[k] = e.sg[k];
+  for (const k of ["model", "preset", "steps", "cfg", "prompt", "seed", "w", "h", "inc", "exc"]) if (e.sg?.[k] !== undefined && e.sg[k] !== null) SG[k] = e.sg[k];
   if (e.sg) SG.prompt = tgLegacyPrompt(e.sg);
   SG.incv = 2; sgSave(); RY.str = e.str;
   const keys = new Set(Object.keys(e.imgs)), g = ryGroupObj();
@@ -7402,7 +7519,7 @@ function ryStrip() {
   const cur = Math.round(RY.pos);
   el.innerHTML = RY.items.map((it, i) => {
     const f = RY.imgs[it.key], pend = !RY.viewHist && RY.pending.has(it.key);
-    const v = ryCurEntry()?.rate?.[it.key] || 0;
+    const v = ryRateOf(it.key);
     return `<figure class="${i === cur ? "cur" : ""}${pend ? " pending" : ""}${v > 0 ? " star" : v < 0 ? " fail" : ""}" data-rygo="${i}" title="${esc(it.name || it.label)}">${f ? `<img src="${studioSrc(f)}" alt="" loading="lazy">` : `<div class="ph">${pend ? "그리는 중" : "아직"}</div>`}<figcaption>${v > 0 ? "★ " : v < 0 ? brokenStar() + " " : ""}${esc(it.label)}${lossTag(ryLossOf(it.path))}</figcaption></figure>`;
   }).join("") || `<div class="empty">고른 LoRA 가 없습니다</div>`;
 }
@@ -7440,7 +7557,20 @@ async function ryRender() {
   const refDraft = RY.refDraft, next = ryEditingNext();
   const snap = { group: RY.group, str: RY.str, reference: ryNextReference() || null,
     sg: Object.fromEntries(["model", "preset", "steps", "cfg", "prompt", "negative", "seed", "w", "h", "inc", "exc", "incv"].map(k => [k, SG[k]])) };
+  const spec = { ritems: RY.items, items, payload, refDraft, next, snap, checked: { ...RY.checked }, none: RY.none, from: RY.from, fromGroup: RY.fromGroup };
+  if (RY.job) {  // 이미 그리는 중이면 대기열에 넣고, 앞의 모두 그리기가 끝나면 차례로 실행한다(2026-12-08 사용자 요청)
+    RY.queue.push(spec);
+    if (RY.refDraft === refDraft) RY.refDraft = null;
+    toast(`대기열에 넣었습니다 (대기 ${RY.queue.length}개) — 앞의 모두 그리기가 끝나면 시작합니다`);
+    ryHistRunUpdate(true);
+    return;
+  }
+  await ryStart(spec);
+}
+async function ryStart(spec) {
+  const { items, payload, refDraft, next, snap } = spec;
   try {
+    RY.items = spec.ritems; RY.checked = { ...spec.checked }; RY.none = spec.none; RY.from = spec.from; RY.fromGroup = spec.fromGroup;
     const r = await api("/api/studio/render", { ...payload, items });
     RY.job = r.id; RY.pending = new Set(items.map(i => i.key)); SX.prog = null;
     RY.jobMeta = { p: payload, items: Object.fromEntries(items.map(i => [i.key, i])) };  // 히트맵 요청에 쓸 그린 조건
@@ -7448,16 +7578,22 @@ async function ryRender() {
     RY.jobSnap = snap;
     if (RY.refDraft === refDraft) RY.refDraft = null;
     if (next) { RY.imgs = {}; RY.pos = 0; }
-    RY.jobImgs = {}; RY.histCur = null; RY.jobTotal = items.length; RY.viewHist = false;
+    RY.jobImgs = {}; RY.jobRate = {}; RY.histCur = null; RY.jobTotal = items.length; RY.viewHist = false;
     RY.jobView = { checked: { ...RY.checked }, none: RY.none, from: RY.from, fromGroup: RY.fromGroup, imgs: { ...RY.imgs } };
     ryHistRunUpdate(true);
     ryRefresh(); refViewsUpdate(); sxPoll();
-  } catch (e) { toast(e.message, true); }
+  } catch (e) { toast(e.message, true); ryQueueNext(); }
 }
-function ryJobEnd() {
+function ryJobEnd(finished) {
   const viewing = RY.viewHist; RY.job = null; RY.pending.clear(); SX.prog = null; RY.viewHist = false; RY.jobView = null;
   ryRefresh(); sxStatus(); ryHistRecord(viewing); ryHistRender();
+  if (finished) ryQueueNext(); else RY.queue.length = 0;  // 취소·오류·모델 내림이면 대기열도 비운다
 }  // 진행 카드를 내리고, 기록이 오면 그 자리에
+function ryQueueNext() {
+  if (RY.job || !RY.queue.length) return;
+  if (SX.training) { RY.queue.length = 0; toast("학습이 시작돼 대기열을 비웠습니다", true); return; }
+  ryStart(RY.queue.shift());
+}
 function ryPlay(on) {
   clearInterval(RY.play); RY.play = 0;
   if (on && RY.items.length > 1) {
@@ -7526,7 +7662,7 @@ function royaleClick(e) {
   if (rb) { e.stopPropagation(); if (!rb.disabled) ryRate(+rb.dataset.ryrate); return; }
   const sg = e.target.closest("[data-rystargo]"); if (sg) { ryStarGo(sg.dataset.rystargo); return; }
   const ss = e.target.closest("[data-rystarsend]"); if (ss) { rySendPath(ss.dataset.rystarsend); return; }
-  if (e.target.closest("[data-rystarall]")) { rySendStars(); return; }
+  if (e.target.closest("[data-rystarall]")) { rySendBatch("stars", ryStarList().map(({ m }) => m)); return; }
   const hd = e.target.closest("[data-ryhistdel]");
   if (hd) { e.stopPropagation(); ryHistDelete(hd.dataset.ryhistdel); return; }
   if (e.target.closest("[data-ryhistrun]")) { ryLiveView(); return; }
@@ -7544,6 +7680,7 @@ function royaleClick(e) {
   else if (t.dataset.ryplay !== undefined) ryPlay(!RY.play);
   else if (t.dataset.rysheet !== undefined) rySheet();
   else if (t.dataset.rysend !== undefined) rySend(false);
+  else if (t.dataset.rysendall !== undefined) rySendBatch("all", ryExportItems());
   else if (t.dataset.ryall !== undefined) {
     const g = ryGroupObj(); if (!g) return;
     const numbered = g.models.filter(m => ryLabel(m.name) !== "최종");
@@ -7712,7 +7849,8 @@ document.addEventListener("click", async e => {
   else if (b.dataset.vamclear) amClear();
   else if (b.dataset.vlow) { V.lowOnly = !V.lowOnly; b.classList.toggle("on", V.lowOnly); V.shown = GALLERY_PAGE; renderPreviewGrid(); }
   else if (b.dataset.vup2x) vUp2x();
-  else if (b.dataset.vmaskshow) { V.maskShow = !V.maskShow; b.classList.toggle("on", V.maskShow); renderPreviewGrid(); }
+  else if (b.dataset.vmaskonly) { V.maskOnly = !V.maskOnly; b.classList.toggle("on", V.maskOnly); V.shown = GALLERY_PAGE; renderPreviewGrid(); }
+  else if (b.dataset.vmaskshow) { V.maskShow = !V.maskShow; b.classList.toggle("on", V.maskShow); b.setAttribute("aria-pressed", V.maskShow); renderPreviewGrid(); }
   else if (b.dataset.vamcancel) api("/api/automask/cancel", {}).catch(err => toast(err.message, true));
   else if (b.dataset.vpaint !== undefined) {
     if (b.dataset.vpaint === "1") { V.paint = true; V.paintFor = V.sel?.path; renderPreviewRight(); }
