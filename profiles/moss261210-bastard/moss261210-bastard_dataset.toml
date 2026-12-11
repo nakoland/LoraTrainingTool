@@ -24,29 +24,29 @@ bucket_reso_steps = 32
 
   [[datasets.subsets]]
   image_dir = "D:/AI/training/source/바스타드/training/261208/1_ari"
-  num_repeats = 1
+  num_repeats = 2
   # caption_dropout_rate = 0.05
 
   [[datasets.subsets]]
   image_dir = "D:/AI/training/source/바스타드/training/261208/1_color"
-  num_repeats = 1
+  num_repeats = 2
 
   [[datasets.subsets]]
   image_dir = "D:/AI/training/source/바스타드/training/261208/1_kai"
-  num_repeats = 1
+  num_repeats = 2
 
   [[datasets.subsets]]
   image_dir = "D:/AI/training/source/바스타드/training/261208/1_nei"
-  num_repeats = 1
+  num_repeats = 2
 
   [[datasets.subsets]]
   image_dir = "D:/AI/training/source/바스타드/training/261208/1_sheila"
-  num_repeats = 1
+  num_repeats = 2
 
   [[datasets.subsets]]
   image_dir = "D:/AI/training/source/바스타드/training/261208/1_ungrouped"
-  num_repeats = 1
+  num_repeats = 2
 
   [[datasets.subsets]]
   image_dir = "D:/AI/training/source/바스타드/training/261208/1_yoko"
-  num_repeats = 1
+  num_repeats = 2

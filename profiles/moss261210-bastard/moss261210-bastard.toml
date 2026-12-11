@@ -25,18 +25,18 @@ sample_prompts = "O:/Ai/training/tool/sd-scripts-moss/my_moss/profiles/moss26121
 sample_every_n_epochs = 1
 
 [network]
-network_module = "networks.lora_generic"
+network_module = "networks.lokr"
 network_dim = 64
 network_alpha = 32
 # DiT만 학습 (공식 권장: 텍스트 인코더는 고정)
 network_train_unet_only = true
-# lokr_factor = 4
+lokr_factor = 4
 
 [optimizer]
 optimizer_type = "Muon"
 learning_rate = 0.0002
 lr_scheduler = "cosine"
-max_train_epochs = 18
+max_train_epochs = 20
 seed = 42
 optimizer_args = ["adjust_lr_fn='match_rms_adamw'", "weight_decay=0.01"]
 lora_ema_decay = 0
@@ -69,7 +69,7 @@ slider_pair_dir = "D:/AI/training/source/#test/thigh_gap/slider/pair"
 masked_loss = true
 
 [dop]
-dop = false
+dop = true
 dop_trigger = "bastard_style, sean_ari, kai_harn, arshes_nei, sheila, tianoto_yoko, darksch"
 
 [caption]
