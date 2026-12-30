@@ -33,7 +33,6 @@ def module_of(key):
 
 def scale_lora(sd, scales):
     """반환: (새 state dict, {블록: 바뀐 모듈 수}, 뺀 모듈 수)."""
-    import torch
     out, changed, dropped = {}, {}, set()
     for k, v in sd.items():
         m = BLOCK_RE.search(k)

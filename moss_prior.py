@@ -36,11 +36,17 @@ def drop_set(tags):
 
 def strip_caption(caption, drop):
     """태그 전체가 drop 에 든 것을 뺀 캡션. 뺄 것이 없으면 None."""
-    parts = str(caption or "").split(",")
-    kept = [p.strip() for p in parts if _norm(p) not in drop]
-    if len(kept) == len(parts):
-        return None
-    return ", ".join(p for p in kept if p)
+    out, hit = [], False
+    for line in str(caption or "").split("\n"):  # 태그 줄 끝의 태그가 아래 문장과 한 덩어리가 되지 않게 줄마다 본다
+        parts = line.split(",")
+        kept = [p.strip() for p in parts if _norm(p) not in drop]
+        if len(kept) < len(parts):
+            hit = True
+            line = ", ".join(p for p in kept if p)
+            if not line:
+                continue
+        out.append(line)
+    return "\n".join(out) if hit else None
 
 
 # ── 학습 ──
@@ -94,7 +100,6 @@ def prepare_cond(args, accelerator, text_encoders, dataset):
 def replace_embeds(embeds, mask, captions, cond, empty_len):
     """학습 순전파의 [B, L, C]·[B, L] 에서 뺄 태그가 있는 줄만 바꾼 사본. 바꿀 줄이 없으면 그대로 돌려준다.
     길이 L 은 되도록 유지한다(compile 모양). 캡션 드롭아웃으로 빈 캡션이 된 줄은 그대로 둔다."""
-    import torch
     rows = []
     for i, c in enumerate(captions):
         new = cond.get(c)

@@ -1,58 +1,66 @@
-# 마스크 자동 만들기 작업 프로세스 (2026-11-12, Fizgig 의 automask 와 같은 방식).
-# Google MediaPipe 의 multiclass selfie 분할 모델(selfie_multiclass_256x256.tflite, Apache-2.0, 16MB)을 LiteRT(ai-edge-litert)로
-# CPU 에서 돌려 픽셀마다 배경 / 머리카락 / 몸 피부 / 얼굴 피부 / 옷 / 기타(장신구)를 고르고, 그 조합으로 마스크를 만든다.
-# 이 venv 에는 ai-edge-litert 가 없어 moss_ui.py 가 그것이 있는 파이썬(Fizgig venv 등)으로 실행한다 → numpy·PIL·ai_edge_litert 만 쓴다.
-# 표준 입력: JSON 한 줄 {model, kind, overwrite, jobs: [{image, out, existing}]} 또는 {model, kind, one: {image, out}}
+# 마스크 자동 만들기 작업 프로세스: SAM 3.1(Meta, 말로 찾기)만 쓴다(2026-12-18, 사람 찾기 CPU 모델은 뺐다).
+# Fizgig 의 fizgig.sam3(ComfyUI 이식, GPL-3.0)를 Fizgig venv 파이썬으로 불러 쓴다(복사하지 않음).
+# 표준 입력: JSON 한 줄 {model, fizgig_src, include, exclude, expand_px, overwrite, jobs: [{image, out, existing}]} 또는 {…, one: {image, out}}
 # 표준 출력: 그림마다 JSON 한 줄 {i, n, image, result: made|kept|no_person|error, msg}, 끝에 {done: true, counts}
 import json
 import os
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, PngImagePlugin
 
-BACKGROUND, HAIR, BODY, FACE, CLOTHES, OTHER = range(6)
+from moss_masks import expand_excluded
+
 MIN_COVER = 0.01  # 흰 곳이 이보다 적으면(찾은 것이 없음) 마스크를 만들지 않는다 → 그 그림은 전체를 배운다
-KINDS = ("person", "head", "body_clothes", "clothes", "not_faces", "background")
 
 
-class Segmenter:
-    def __init__(self, path):
-        from ai_edge_litert.interpreter import Interpreter
-        self.it = Interpreter(model_path=path)
-        self.it.allocate_tensors()
-        self.inp = self.it.get_input_details()[0]
-        self.out = self.it.get_output_details()[0]
-        self.h, self.w = int(self.inp["shape"][1]), int(self.inp["shape"][2])
-
-    def classes(self, img):
-        """(H, W, 6) 확률, 그림 원래 크기."""
-        x = np.asarray(img.resize((self.w, self.h), Image.BILINEAR), np.float32) / 255.0
-        self.it.set_tensor(self.inp["index"], x[None])
-        self.it.invoke()
-        y = self.it.get_tensor(self.out["index"])[0].astype(np.float32)
-        if y.min() < 0 or y.max() > 1.0001:  # 로짓이면 softmax
-            y = np.exp(y - y.max(-1, keepdims=True))
-            y /= y.sum(-1, keepdims=True)
-        return np.stack([np.asarray(Image.fromarray(y[..., c]).resize(img.size, Image.BILINEAR)) for c in range(y.shape[-1])], -1)
+HOLE_MAX = 0.002  # 이 비율(그림 넓이 대비)보다 작은 구멍만 메운다(큰 빈 곳은 진짜로 배우는 곳)
+CLOSE_RATIO = 0.006  # 닫기 커널 크기 = 짧은 변 × 이 비율. 가는 틈·들쭉날쭉한 가장자리를 붙인다
 
 
-def mask_from(c, kind):
-    if kind == "person":
-        m = 1.0 - c[..., BACKGROUND]
-    elif kind == "head":
-        m = c[..., FACE] + c[..., HAIR]
-    elif kind == "body_clothes":
-        m = c[..., BODY] + c[..., CLOTHES] + c[..., OTHER]
-    elif kind == "clothes":
-        m = c[..., CLOTHES] + c[..., OTHER]
-    elif kind == "not_faces":
-        m = 1.0 - (c[..., FACE] + c[..., HAIR])
-    elif kind == "background":
-        m = c[..., BACKGROUND]
-    else:
-        raise ValueError(f"모르는 마스크 종류: {kind}")
-    return np.clip(m, 0.0, 1.0)
+def close_gaps(m):
+    """학습제외 영역(bool)의 작은 빈틈을 없앤다: 닫기(가는 틈) + 안에 갇힌 작은 구멍 메우기."""
+    import cv2
+    h, w = m.shape
+    k = max(3, int(round(min(h, w) * CLOSE_RATIO)) | 1)
+    u = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    inv = (1 - u).astype(np.uint8)
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(inv, connectivity=4)
+    border = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])).tolist())  # 가장자리에 닿은 빈 곳은 바깥
+    for i in range(1, n):
+        if i not in border and stats[i, cv2.CC_STAT_AREA] <= h * w * HOLE_MAX:
+            u[lab == i] = 1
+    return u.astype(bool)
+
+
+class SamSegmenter:
+    def __init__(self, path, fizgig_src, include, exclude, expand_px=0):
+        sys.path.insert(0, fizgig_src)
+        import torch
+        from fizgig.sam3.segment import SAM3Segmenter
+        cuda = torch.cuda.is_available()
+        self.seg = SAM3Segmenter(path, device="cuda" if cuda else "cpu", dtype=torch.float16 if cuda else torch.float32)
+        self.include, self.exclude = list(include), list(exclude)
+        self.expand_px = expand_px
+
+    def mask(self, img):
+        """include 로 찾은 것의 합집합에서 exclude 로 찾은 것을 뺀다. (H, W) float 0/1."""
+        arr = np.asarray(img)
+        found = self.seg.masks(arr, list(dict.fromkeys(self.include + self.exclude)))
+        h, w = arr.shape[:2]
+        m = np.zeros((h, w), bool) if self.include else np.ones((h, w), bool)  # 학습대상을 비우면 그림 전체에서 시작
+        for f in found:
+            if f["prompt"] in self.include:
+                m |= f["mask"]
+        cut = np.zeros((h, w), bool)
+        for f in found:
+            if f["prompt"] in self.exclude:
+                cut |= f["mask"]
+        if cut.any():
+            m &= ~close_gaps(cut)
+        if self.expand_px:
+            return expand_excluded(m.astype(np.uint8) * 255, self.expand_px).astype(np.float32) / 255
+        return m.astype(np.float32)
 
 
 def load_rgb(path):
@@ -65,17 +73,15 @@ def load_rgb(path):
         return im.convert("RGB")
 
 
-def make_one(seg, image, out, kind):
-    img = load_rgb(image)
-    cls = seg.classes(img)
-    if float((1.0 - cls[..., BACKGROUND]).mean()) < MIN_COVER and kind != "background":
-        return "no_person", "사람을 찾지 못했습니다"
-    m = mask_from(cls, kind)
+def make_one(seg, image, out):
+    m = seg.mask(load_rgb(image))
     if float(m.mean()) < MIN_COVER:
-        return "no_person", "그 종류를 찾지 못했습니다"
+        return "no_person", f"{', '.join(seg.include or seg.exclude)} 를 빼고 남는 곳이 없습니다" if not seg.include else f"{', '.join(seg.include)} 를 찾지 못했습니다"
     os.makedirs(os.path.dirname(out), exist_ok=True)
     tmp = out + ".tmp"
-    Image.fromarray((m * 255).round().astype(np.uint8), "L").save(tmp, format="PNG")  # .msk 도 내용은 PNG
+    info = PngImagePlugin.PngInfo()
+    info.add_text("moss_auto", "1")  # 자동 마스크 표식(전체 삭제를 수동·자동으로 나누는 기준)
+    Image.fromarray((m * 255).round().astype(np.uint8), "L").save(tmp, format="PNG", pnginfo=info)  # .msk 도 내용은 PNG
     os.replace(tmp, out)
     return "made", f"흰 곳 {m.mean() * 100:.0f}%"
 
@@ -87,12 +93,11 @@ def say(msg):
 
 def main():
     req = json.loads(sys.stdin.readline().lstrip("﻿"))
-    seg = Segmenter(req["model"])
-    kind = req["kind"]
+    seg = SamSegmenter(req["model"], req["fizgig_src"], req["include"], req.get("exclude") or [], req.get("expand_px", 0))
     if req.get("one"):
         j = req["one"]
         try:
-            result, msg = make_one(seg, j["image"], j["out"], kind)
+            result, msg = make_one(seg, j["image"], j["out"])
         except Exception as e:
             result, msg = "error", str(e) or type(e).__name__
         say({"done": True, "result": result, "msg": msg})
@@ -104,7 +109,7 @@ def main():
             result, msg = "kept", "이미 있는 마스크를 그대로 둡니다"
         else:
             try:
-                result, msg = make_one(seg, j["image"], j["out"], kind)  # out = 그림 옆 <이름>.msk(예전 마스크 폴더의 것보다 우선)
+                result, msg = make_one(seg, j["image"], j["out"])  # out = 그림 옆 <이름>.msk(예전 마스크 폴더의 것보다 우선)
             except Exception as e:
                 result, msg = "error", str(e) or type(e).__name__
         counts[result] += 1

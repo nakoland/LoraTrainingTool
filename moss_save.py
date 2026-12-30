@@ -36,6 +36,9 @@ def save_epochs(total, every, from_pct=None, max_count=None):
     return cands
 
 
-def epoch_of_ckpt(name):
+def epoch_of_ckpt(name, output_name=None):
+    # 최종 파일 이름 자체가 '-숫자 여섯 자리'로 끝나도 에포크 필터를 적용하지 않는다.
+    if output_name and (name or "").rsplit(".", 1)[0] == output_name:
+        return None
     m = EPOCH_CKPT_RE.search(name or "")
     return int(m.group(1)) if m else None

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anima와 MOSS의 트리거 토큰 비교</title>
+<style>
+*{box-sizing:border-box} body{background:#f5f5f0;color:#152d35;margin:0;font:16px/1.65 'Malgun Gothic',sans-serif;word-break:keep-all}
+main{max-width:960px;margin:auto;padding:5vh 5vw}header{color:#15685e;font:bold 13px monospace;letter-spacing:2px}
+h1{font-size:clamp(24px,4vw,34px);letter-spacing:-.045em;margin:15px 0 5px}p{margin:8px 0 18px}
+nav,.tokens{display:flex;gap:6px;flex-wrap:wrap}button{cursor:pointer;color:inherit;background:white;border:1px solid #c7d4d2;border-radius:7px;padding:8px 12px;font:600 14px 'Malgun Gothic',sans-serif}button[aria-pressed=true]{background:#174e49;color:white;border-color:#174e49}button:focus-visible,button:hover{outline:2px solid #148275;outline-offset:2px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:bold 17px/1.6 Consolas,monospace;margin:20px 0 10px}
+section{border:1px solid #d8e0dd;background:white;border-radius:16px;padding:clamp(15px,3vw,25px);margin:20px 0}h2{font-size:16px;margin:0 0 10px}article+article{margin-top:17px;border-top:1px solid #e4e9e7;padding-top:17px}
+.tokens span{display:grid;text-align:center;background:#edf1f3;min-width:42px;padding:7px 9px;border-radius:5px;font:bold 16px/1.4 Consolas,monospace}.tokens .hi{background:#ceefe4;color:#005846}.tokens small{font:12px/1.5 Consolas,monospace;color:#466270}footer{font-size:14px;color:#496269}strong{color:#006b58}
+</style>
+<main>
+<header>ANIMA &nbsp; / &nbsp; MOSS-IMAGE</header>
+<h1>트리거 위치와 공백이 토큰을 어떻게 바꿀까?</h1>
+<p>같은 이름을 다섯 가지 방식으로 입력했습니다. <strong>초록색</strong>은 트리거에 해당하는 토큰이고 아래 숫자는 각 토크나이저의 토큰 ID입니다.</p>
+<nav aria-label="프롬프트 비교"><button>맨 앞</button><button>뒤 의상 변경</button><button>중간 · 공백 있음</button><button>중간 · 공백 없음</button><button>밑줄 제거</button></nav>
+<div aria-live="polite"><pre id="prompt"></pre><p id="note"></p><section id="rows"></section></div>
+<footer>␠는 Qwen에서 공백을, ▁는 T5에서 단어 경계를 표시합니다. MOSS의 채팅 템플릿과 T5 종료 토큰은 표에서 생략했습니다. 로컬 토크나이저 실행 결과이며, 숫자는 캐릭터 재현 강도를 나타내지 않습니다.</footer>
+</main>
+<script>
+const data={"anima":[["kumi_mi, 1girl, school uniform",[["k",74],["umi",24336],["_mi",86013],[",",11],["Ġ",220],["1",16],["girl",28552],[",",11],["Ġschool",2906],["Ġuniform",13794]]],["kumi_mi, 1girl, casual clothes",[["k",74],["umi",24336],["_mi",86013],[",",11],["Ġ",220],["1",16],["girl",28552],[",",11],["Ġcasual",16334],["Ġclothes",15097]]],["1girl, kumi_mi, school uniform",[["1",16],["girl",28552],[",",11],["Ġk",595],["umi",24336],["_mi",86013],[",",11],["Ġschool",2906],["Ġuniform",13794]]],["1girl,kumi_mi, school uniform",[["1",16],["girl",28552],[",k",16147],["umi",24336],["_mi",86013],[",",11],["Ġschool",2906],["Ġuniform",13794]]],["kumi mi, 1girl, school uniform",[["k",74],["umi",24336],["Ġmi",9497],[",",11],["Ġ",220],["1",16],["girl",28552],[",",11],["Ġschool",2906],["Ġuniform",13794]]]],"anima_t5":[["kumi_mi, 1girl, school uniform",[["▁",3],["k",157],["um",440],["i",23],["_",834],["m",51],["i",23],[",",6],["▁1",209],["girl",18722],[",",6],["▁school",496],["▁uniform",7117]]],["kumi_mi, 1girl, casual clothes",[["▁",3],["k",157],["um",440],["i",23],["_",834],["m",51],["i",23],[",",6],["▁1",209],["girl",18722],[",",6],["▁casual",6995],["▁clothes",4954]]],["1girl, kumi_mi, school uniform",[["▁1",209],["girl",18722],[",",6],["▁",3],["k",157],["um",440],["i",23],["_",834],["m",51],["i",23],[",",6],["▁school",496],["▁uniform",7117]]],["1girl,kumi_mi, school uniform",[["▁1",209],["girl",18722],[",",6],["k",157],["um",440],["i",23],["_",834],["m",51],["i",23],[",",6],["▁school",496],["▁uniform",7117]]],["kumi mi, 1girl, school uniform",[["▁",3],["k",157],["um",440],["i",23],["▁mi",1337],[",",6],["▁1",209],["girl",18722],[",",6],["▁school",496],["▁uniform",7117]]]],"moss":[["kumi_mi, 1girl, school uniform",[["k",74],["umi",23572],["_mi",83044],[",",11],["Ġ",220],["1",16],["girl",27620],[",",11],["Ġschool",2812],["Ġuniform",13398]]],["kumi_mi, 1girl, casual clothes",[["k",74],["umi",23572],["_mi",83044],[",",11],["Ġ",220],["1",16],["girl",27620],[",",11],["Ġcasual",15855],["Ġclothes",14656]]],["1girl, kumi_mi, school uniform",[["1",16],["girl",27620],[",",11],["Ġk",580],["umi",23572],["_mi",83044],[",",11],["Ġschool",2812],["Ġuniform",13398]]],["1girl,kumi_mi, school uniform",[["1",16],["girl",27620],[",k",15672],["umi",23572],["_mi",83044],[",",11],["Ġschool",2812],["Ġuniform",13398]]],["kumi mi, 1girl, school uniform",[["k",74],["umi",23572],["Ġmi",9217],[",",11],["Ġ",220],["1",16],["girl",27620],[",",11],["Ġschool",2812],["Ġuniform",13398]]]]};
+const notes=['두 Qwen은 같은 세 조각으로 나눕니다. 각 모델의 어휘표에 따라 ID는 다를 수 있습니다.','교복을 일상복으로 바꿔도 앞의 트리거 토큰은 그대로입니다. 이후 이미지 모델은 변경된 의상 정보도 함께 봅니다.','두 Qwen에서 앞 공백이 k와 한 토큰이 됩니다. 트리거 앞에는 1girl과 쉼표라는 문맥도 생겼습니다.','공백을 빼면 두 Qwen에서 쉼표와 k가 한 토큰이 됩니다.','두 Qwen에서 _mi가 공백을 포함한 mi로 바뀝니다.'];
+const names={anima:'Anima · Qwen3-0.6B',moss:'MOSS · Qwen3.5-9B',anima_t5:'Anima · 어댑터용 T5 토큰 ID'};
+const byId=id=>document.getElementById(id),tabs=[...document.querySelectorAll('button')];
+function draw(i){
+ tabs.forEach((t,j)=>t.setAttribute('aria-pressed',i===j));
+ byId('prompt').textContent=data.anima[i][0];byId('note').textContent=notes[i];byId('rows').replaceChildren();
+ for(const key of Object.keys(names)){
+ const row=data[key][i][1],a=document.createElement('article'),title=document.createElement('h2'),list=document.createElement('div');
+ title.textContent=names[key];list.className='tokens';
+ const start=(i===2||i===3)?(i===3&&key!=='anima_t5'?2:3):0;
+ const stop=row.findIndex(([s],j)=>j>start&&s===',');
+ row.forEach(([s,id],j)=>{const box=document.createElement('span'),num=document.createElement('small');box.textContent=s.replaceAll('Ġ','␠');num.textContent=id;box.append(num);if(j>=start&&j<stop)box.className='hi';list.append(box)});
+ a.append(title,list);byId('rows').append(a);
+ }}
+tabs.forEach((btn,i)=>btn.onclick=()=>draw(i));draw(0);
+</script>
+</html>

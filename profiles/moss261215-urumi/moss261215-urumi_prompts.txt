@@ -1,0 +1,2 @@
+gto_urumi, 1girl, solo, blonde hair,  heterochromia, blue eye, yellow eye, school uniform, collared shirt, neck ribbon, upper body, looking at viewer, open mouth, upper teeth only, blush, raised eyebrow, annoyed, simple background --w 1024 --h 1024 --s 30 --d 42
+gto_urumi, 1girl, solo, hair over one eye, yellow eye, wet hair, medium breasts, puffy nipples, neck ribbon, upper body, dutch angle, looking at viewer, parted lips, angry, simple background, --w 1024 --h 1024 --s 30 --d 42

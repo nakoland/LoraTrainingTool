@@ -5,7 +5,6 @@
 # - 샘플러: euler, dpmpp_2m, res_multistep(η 0) — comfy/k_diffusion/sampling.py 와 같은 식.
 # - SLG: ComfyUI SkipLayerGuidanceDiTSimple 처럼 정해진 구간(% )에서만 네거티브 쪽 계산에서 블록을 건너뛴다.
 # - 네거티브의 ComfyUI 가중치 문법 "(text:2)" 는 가중치를 빼고 글만 쓴다(MOSS 텍스트 인코더에는 가중치 적용이 없다).
-import math
 import re
 
 import torch

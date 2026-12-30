@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOSS 학습 속도와 GPU 메모리</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f6,#12171b);--paper:light-dark(#fff,#1b2329);--ink:light-dark(#132c3b,#eaf0f5);--muted:light-dark(#50616e,#acbdc6);--blue:light-dark(#1461aa,#80baff);--teal:light-dark(#007565,#58d6be);--amber:light-dark(#ae4900,#ffac72);--line:color-mix(in srgb,var(--ink) 14%,transparent)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Malgun Gothic",system-ui,sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all}
+main{max-width:1050px;margin:auto;padding:40px 24px}h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,34px);letter-spacing:-.04em}h2{font-size:19px}
+p,small{color:var(--muted)}header{margin-bottom:24px}header b{color:var(--teal);letter-spacing:.09em;font-size:13px}
+section{background:var(--paper);padding:24px;border-radius:12px;margin:18px 0}
+.head,.legend,.detail{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}.head{justify-content:space-between}
+select,button{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);padding:8px;border-radius:6px;max-width:100%;cursor:pointer}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}
+th,td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line)}
+thead th{font-weight:500;color:var(--muted)}th:first-child{text-align:left}
+.table-responsive{overflow:auto;margin:14px -6px}th button{padding:4px;border:none;background:transparent;color:var(--blue);text-align:left}
+tr.selected{background:color-mix(in srgb,var(--blue) 8%,transparent)}tr.selected button{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.warn{color:var(--amber)}.better{color:var(--teal)}
+.legend{margin-top:18px;font-size:13px}.legend span:before{content:"";display:inline-block;vertical-align:middle;margin-right:6px;width:15px;height:3px;background:currentColor}
+svg{width:100%;display:block;touch-action:pan-y;cursor:crosshair}svg text{font:12px system-ui;fill:var(--muted)}
+input{width:100%;margin:0;accent-color:var(--blue)}
+.detail{margin:12px 0 0;font-size:14px}.detail strong{color:var(--blue)}footer{font-size:13px;color:var(--muted);padding:0 3px}
+@media(max-width:600px){main{padding:20px 10px}section{padding:15px 12px}body{font-size:14px}button,select{min-height:44px}.detail,.legend{gap:6px 12px}}
+</style></head><body>
+<main>
+<header><b>MOSS &nbsp; / &nbsp; RTX 5090 &nbsp; / &nbsp; 2026.12.17</b>
+<h1>우루미 학습 속도와 GPU 메모리</h1>
+<p>배치 1 · 1024 버킷 · LoKr f4 · compile · Flash Attention 2 · DOP 2스텝마다 · 캡션 셔플</p></header>
+<p><strong class="better">FA2 보관과 N=8 병용 시 비교 구간 6.75% 단축</strong> · 680스텝 검증에서 81개 버킷 통과 · GPU 최소 여유 4.88GiB</p>
+<section>
+<div class="head"><h2>동일 입력 100스텝 비교</h2>
+<label>시간 집계 &nbsp;<select id="mode"><option value="all">전체 21~100스텝</option><option value="1">DOP 적용</option><option value="0">일반 스텝</option></select></label></div>
+<div class="table-responsive"><table>
+<thead><tr><th>실험 설정</th><th>평균 초</th><th>단축률</th><th>P95 초</th><th>최대 할당 GiB</th><th>최대 예약 GiB</th><th>최소 여유 GiB</th></tr></thead>
+<tbody id="body"></tbody></table></div>
+<small>N은 재계산을 생략한 앞쪽 블록 수입니다. 시간은 INT8 기본과 비교하고 메모리는 예열을 포함합니다. 중단한 실험은 중단 시점까지의 메모리만 표시합니다.</small>
+</section>
+<section>
+<div class="head"><h2 id="title"></h2><label>지표 &nbsp;<select id="metric"><option value="mem">할당 · 예약 · 공유</option><option value="time">스텝 시간</option><option value="room">GPU 여유 메모리</option></select></label></div>
+<div id="legend" class="legend"></div>
+<svg role="img" aria-label="스텝별 변화" id="plot"></svg>
+<label for="step" id="pos"></label><input type="range" min="1" value="67" id="step">
+<div id="detail" aria-live="polite" class="detail"></div>
+</section>
+<footer>FA2 보관과 N=8 병용 시 전체 680스텝의 평균은 1.983초입니다. 첫 배치부터 가중치 저장과 샘플 2장 생성까지 23분 21초가 걸렸습니다. 기본 설정의 전체 에포크는 측정하지 않았습니다. 시간 비교에서는 초기 지연이 있던 최초 기준 실행과 다른 GPU 작업이 겹친 실행을 제외했습니다. 공유 메모리는 Windows 프로세스 측정값이며 CPU 전송 실험에서는 의도적으로 할당한 호스트 버퍼도 포함될 수 있습니다. 메모리 값은 1,024MiB를 1GiB로 환산했습니다.</footer>
+</main>
+<script>
+const data=@@DATA@@;
+const el=id=>document.getElementById(id), step=el('step'),plot=el('plot');
+let active=0;
+const mean=a=>a.reduce((p,v)=>p+v,0)/a.length;
+const gib=v=>(v/1024).toFixed(2);
+const rowsFor=d=>d.rows.slice(20,100).filter(r=>el('mode').value==='all'||r[8]===Number(el('mode').value)).map(r=>r[0]);
+function table(){
+ const base=mean(rowsFor(data[0]));
+ el('body').innerHTML=data.map((d,i)=>{
+ const a=rowsFor(d).sort((a,b)=>a-b),s=mean(a),pct=100*(1-s/base),rows=d.rows.slice(0,100);
+ const max=k=>gib(Math.max(...rows.map(r=>r[k]))), room=gib(Math.min(...rows.map(r=>r[7])));
+ const vals=rows.length===100?'<td>'+s.toFixed(3)+'</td><td class="'+(i===0?'':pct>0?'better':'warn')+'">'+(i===0?'기준':(pct>0?'+':'')+pct.toFixed(2)+'%')+'</td><td>'+a[Math.ceil(a.length*.95)-1].toFixed(3)+'</td>':'<td colspan="3" class="warn">'+rows.length+'스텝 중단</td>';
+ return '<tr class="'+(i===active?'selected':'')+'"><th><button data-index="'+i+'" aria-pressed="'+(i===active)+'">'+d.label+'</button></th>'+vals+'<td>'+max(3)+'</td><td>'+max(4)+'</td><td class="'+(+room===0?'warn':'')+'">'+room+'</td></tr>';
+ }).join('');
+}
+function draw(){
+ const d=data[active],rows=d.rows,n=rows.length,index=Number(step.value)-1,r=rows[index],m=el('metric').value;
+ el('title').textContent=d.label+' · '+n+'스텝';
+ const series=m==='mem'?[[3,'할당','teal'],[4,'예약','blue'],[6,'공유','amber']]:m==='time'?[[0,'스텝 시간','blue']]:[[7,'여유','teal']];
+ const scale=m==='time'?1:1024,unit=m==='time'?'초':'GiB';
+ const top=m==='time'?Math.ceil(Math.max(...rows.map(r=>r[0]))/4)*4:36;
+ const w=plot.clientWidth,h=220,x=i=>39+(w-55)*i/(n-1),y=v=>h-29-174*v/top;
+ plot.setAttribute('height',h);
+ el('legend').innerHTML=series.map(([k,t,c])=>'<span style="color:var(--'+c+')">'+t+' '+(r[k]/scale).toFixed(2)+' '+unit+'</span>').join('');
+ let svg='';
+ for(let i=0;i<=4;i++){
+  let v=top*i/4;
+  svg+='<path stroke="var(--line)" d="M39 '+y(v)+'H'+(w-16)+'"/><text text-anchor="end" x="32" y="'+(y(v)+4)+'">'+v+'</text>';
+ }
+ const ticks=w>480?5:3;
+ for(let i=0;i<ticks;i++){
+  let v=Math.round((n-1)*i/(ticks-1));
+  svg+='<text text-anchor="middle" x="'+x(v)+'" y="212">'+(v+1)+'</text>';
+ }
+ svg+='<path d="M'+x(index)+' 14V191" stroke="var(--muted)" stroke-dasharray="3 3"/>';
+ for(const [k,t,c] of series){
+   svg+='<polyline fill="none" stroke="var(--'+c+')" stroke-width="2" points="'+rows.map((a,i)=>x(i)+','+y(a[k]/scale)).join(' ')+'"/><circle fill="var(--'+c+')" r="4" cx="'+x(index)+'" cy="'+y(r[k]/scale)+'"/>';
+ }
+ plot.innerHTML=svg;
+ el('pos').textContent=step.value+' / '+n+' 스텝';
+ el('detail').innerHTML='<strong>'+r[0].toFixed(3)+'초</strong><span>'+r[1]+' × '+r[2]+'</span><span>'+r[9]+' 토큰</span><span>'+(r[8]?'DOP 적용':'일반 스텝')+'</span><span>전용 '+gib(r[5])+' GiB</span><span>여유 '+gib(r[7])+' GiB</span>';
+}
+function select(i){
+ active=i;step.max=data[i].rows.length;
+ for(const b of el('body').querySelectorAll('button')){
+  const chosen=+b.dataset.index===i;
+  b.setAttribute('aria-pressed',chosen);b.closest('tr').classList.toggle('selected',chosen);
+ }
+ draw();
+}
+el('body').onclick=e=>{if(e.target.matches('button'))select(+e.target.dataset.index)};
+plot.onclick=e=>{step.value=1+Math.round((e.clientX-plot.getBoundingClientRect().left-39)/(plot.clientWidth-55)*(+step.max-1));draw()};
+step.oninput=draw;el('mode').onchange=table;el('metric').onchange=draw;
+table();select(data.findIndex(d=>d.label==='INT8 · N=14'));new ResizeObserver(draw).observe(plot);
+</script></body></html>

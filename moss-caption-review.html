@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOSS 캡션 후보 선택 검토</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f5f0;color:#172d32;margin:0;font:16px/1.7 "Malgun Gothic",sans-serif;word-break:keep-all}main{max-width:940px;margin:auto;padding:5vh 5%}header{font:bold 13px monospace;letter-spacing:2px;color:#00665b}h1{font-size:clamp(26px,4vw,39px);line-height:1.35;letter-spacing:-.05em;margin:18px 0 12px}p{margin:10px 0}section{background:white;border:1px solid #d9ded7;border-radius:16px;padding:clamp(14px,3vw,30px);margin:24px 0}nav{display:flex;gap:6px;flex-wrap:wrap}button{cursor:pointer;font:inherit;color:inherit;border:1px solid #d2dbd7;border-radius:7px;background:#fff;padding:7px 12px;font-weight:bold;font-size:14px}button[aria-pressed=true]{background:#183639;color:white}button:focus-visible,button:hover{outline:2px solid #206aba;outline-offset:2px}h2{font-size:21px;letter-spacing:-.04em;margin:22px 0 10px}#cells{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:14px 0 20px}#cells button{color:white;background:#086960;border:none;padding:11px 0;font:600 15px monospace}#cells .nl{background:#ac4924}#cells [aria-pressed=true]{outline:2px solid #152c33;outline-offset:2px}pre{padding:14px 16px;margin:5px 0 12px;background:#f1f4f2;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 Consolas,monospace;border-radius:7px}small,footer{font-size:14px;color:#496368}strong{color:#086960}b{color:#ac4924}footer{border-top:1px solid #ced9d3;padding-top:15px;margin-top:24px;overflow-wrap:anywhere}code{overflow-wrap:anywhere}summary{cursor:pointer;font-weight:bold} @media(max-width:550px){#cells{grid-template-columns:repeat(5,1fr)}}
+</style>
+<main>
+<header>MOSS-IMAGE &nbsp; / &nbsp; CAPTION REVIEW</header>
+<h1>두 후보를 넣으면 절반씩 학습할까?</h1>
+<p>에포크별 셔플은 원본 후보마다 만들 수 있는 순서가 다르면 노출 횟수도 달라집니다. 같은 그림에 태그와 자연어를 넣고, 줄바꿈과 셔플 설정만 바꿔 확인했습니다.</p>
+<section>
+<nav aria-label="조건 선택"><button>셔플 켬 · 두 줄</button><button>셔플 켬 · 한 줄</button><button>셔플 끔 · 한 줄</button></nav>
+<div aria-live="polite"><h2 id="total"></h2><p id="why"></p></div>
+<small id="legend"></small><div id="cells"></div>
+<small id="label"></small><pre id="caption" aria-live="polite"></pre>
+<details><summary>입력한 캡션 파일 보기</summary><pre id="source"></pre></details>
+</section>
+<h2>실험에서 구분할 두 가지</h2>
+<p><strong>한 캡션에 함께 쓰기</strong>　태그 뒤에 줄을 바꿔 문장을 붙이면 두 부분을 한 번에 인코딩합니다. 이 예시의 셔플 구현은 내부 줄바꿈이 있는 후보 전체의 순서를 보존합니다.</p>
+<p><strong>두 후보 중 하나 고르기</strong>　<code>enable_multiline_caption = true</code>로 설정하고 구분선 <code>---===---</code>을 넣습니다. 두 원문을 같은 확률로 고르려면 <code>caption_shuffle = false</code>로 둡니다. DOP를 양쪽에 적용하려면 두 후보에 해당 트리거를 넣습니다.</p>
+<footer>test.png 한 장을 가정한 로컬 코드 재현 결과입니다. 셔플을 켠 예시는 moss_shuffle.py의 combine_variants로 만든 20에포크 순서입니다. 셔플을 끈 예시는 Python의 random.randrange(2)를 시드 42로 실행한 첫 20회입니다. 선택 횟수만 보여 주며 생성 품질이나 학습 강도를 측정하지 않았습니다.</footer>
+</main>
+<script>
+const data=[["tok, 1girl, window light, solo, sitting, cafe", "tok\nA girl sits by a cafe window, with warm light from the left.", "tok, 1girl, solo, window light, sitting, cafe", "tok, window light, solo, 1girl, sitting, cafe", "tok, 1girl, cafe, window light, solo, sitting", "tok, sitting, window light, 1girl, solo, cafe", "tok, sitting, solo, cafe, 1girl, window light", "tok, window light, 1girl, sitting, cafe, solo", "tok, sitting, cafe, solo, window light, 1girl", "tok, cafe, 1girl, sitting, solo, window light", "tok, solo, window light, sitting, cafe, 1girl", "tok, window light, sitting, solo, 1girl, cafe", "tok, sitting, solo, window light, 1girl, cafe", "tok, window light, solo, sitting, 1girl, cafe", "tok, cafe, window light, 1girl, sitting, solo", "tok, window light, solo, cafe, 1girl, sitting", "tok, solo, cafe, window light, sitting, 1girl", "tok, window light, 1girl, cafe, sitting, solo", "tok, cafe, window light, sitting, solo, 1girl", "tok, window light, solo, cafe, sitting, 1girl"], ["tok, 1girl, window light, solo, sitting, cafe", "tok, with warm light from the left., A girl sits by a cafe window", "tok, 1girl, solo, window light, sitting, cafe", "tok, A girl sits by a cafe window, with warm light from the left.", "tok, window light, solo, 1girl, sitting, cafe", "tok, 1girl, cafe, window light, solo, sitting", "tok, sitting, window light, 1girl, solo, cafe", "tok, sitting, solo, cafe, 1girl, window light", "tok, window light, 1girl, sitting, cafe, solo", "tok, sitting, cafe, solo, window light, 1girl", "tok, cafe, 1girl, sitting, solo, window light", "tok, solo, window light, sitting, cafe, 1girl", "tok, window light, sitting, solo, 1girl, cafe", "tok, sitting, solo, window light, 1girl, cafe", "tok, window light, solo, sitting, 1girl, cafe", "tok, cafe, window light, 1girl, sitting, solo", "tok, window light, solo, cafe, 1girl, sitting", "tok, solo, cafe, window light, sitting, 1girl", "tok, window light, 1girl, cafe, sitting, solo", "tok, cafe, window light, sitting, solo, 1girl"], ["tok, 1girl, solo, sitting, cafe, window light", "tok, 1girl, solo, sitting, cafe, window light", "tok, A girl sits by a cafe window, with warm light from the left.", "tok, 1girl, solo, sitting, cafe, window light", "tok, 1girl, solo, sitting, cafe, window light", "tok, 1girl, solo, sitting, cafe, window light", "tok, 1girl, solo, sitting, cafe, window light", "tok, 1girl, solo, sitting, cafe, window light", "tok, A girl sits by a cafe window, with warm light from the left.", "tok, 1girl, solo, sitting, cafe, window light", "tok, 1girl, solo, sitting, cafe, window light", "tok, 1girl, solo, sitting, cafe, window light", "tok, 1girl, solo, sitting, cafe, window light", "tok, 1girl, solo, sitting, cafe, window light", "tok, 1girl, solo, sitting, cafe, window light", "tok, 1girl, solo, sitting, cafe, window light", "tok, A girl sits by a cafe window, with warm light from the left.", "tok, 1girl, solo, sitting, cafe, window light", "tok, A girl sits by a cafe window, with warm light from the left.", "tok, A girl sits by a cafe window, with warm light from the left."]];
+const get=id=>document.getElementById(id), tabs=[...document.querySelectorAll('nav button')];
+const notes=['트리거와 문장을 두 줄로 쓰면 자연어 후보는 하나만 생성됩니다. 2에포크에 그 후보를 쓰고 나면 태그 순열만 남습니다.','문장 안의 쉼표까지 태그 구분자로 처리합니다. 2에포크와 4에포크를 눌러 두 구절의 순서를 비교해 보세요.','두 원문을 매번 같은 확률로 고릅니다. 시드 42로 1만 번 뽑으면 태그 4,984회, 자연어 5,016회입니다. 처음 20회만 보면 차이가 더 큽니다.'];
+function show(i){
+ tabs.forEach((t,j)=>t.setAttribute('aria-pressed',j===i));
+ const row=data[i],n=row.filter(c=>c.includes('1girl')).length,unit=i===2?'선택 순서':'에포크';
+ get('total').innerHTML='<strong>태그 '+n+'회</strong>　<b>자연어 '+(20-n)+'회</b>';
+ get('why').textContent=notes[i];get('legend').textContent=unit+'별로 번호를 누르면 실제 캡션을 볼 수 있습니다.';
+ get('source').textContent='tok, 1girl, solo, sitting, cafe, window light\n---===---\ntok'+(i?', ':'\n')+'A girl sits by a cafe window, with warm light from the left.';
+ const grid=get('cells');grid.replaceChildren();
+ row.forEach((c,j)=>{let btn=document.createElement('button'),tag=c.includes('1girl');btn.textContent=j+1;if(!tag)btn.className='nl';
+ const name=unit+' '+(j+1)+' · '+(tag?'태그':'자연어');btn.setAttribute('aria-label',name);
+ btn.onclick=()=>{for(const t of grid.children)t.setAttribute('aria-pressed',t===btn);get('label').textContent=name;get('caption').textContent=c};grid.append(btn)});
+ grid.children[row.findIndex(c=>!c.includes('1girl'))].click();
+}
+tabs.forEach((t,i)=>t.onclick=()=>show(i));show(0);
+</script>
+</html>

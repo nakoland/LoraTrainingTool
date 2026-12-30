@@ -19,16 +19,52 @@ import os
 import sys
 
 import torch
+from torch.utils import checkpoint as torch_checkpoint
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+import moss_checkpoint  # noqa: E402
 import moss_prior  # noqa: E402
 import moss_sampling as ms  # noqa: E402
 import moss_save  # noqa: E402
 import moss_shuffle  # noqa: E402
 
 _EPOCH = {"value": None}  # clean share·캡션 셔플에서 쓰는 sd-scripts 공유 에포크 값
+
+
+def _flash_context():
+    return torch_checkpoint.create_selective_checkpoint_contexts([
+        torch.ops.flash_attn._flash_attn_varlen_forward.default,
+        torch.ops.flash_attn._flash_attn_forward.default,
+    ])
+
+
+def _flash_forward(self, x, rope, modulation, attn_params):
+    if self.training and self.gradient_checkpointing:
+        return torch_checkpoint.checkpoint(self._forward, x, rope, modulation, attn_params,
+                                           use_reentrant=False, context_fn=_flash_context)
+    return self._forward(x, rope, modulation, attn_params)
+
+
+def apply_flash_checkpointing(args, accelerator, unet):
+    if not getattr(args, "checkpointing_save_flash", False):
+        return
+    reason = moss_checkpoint.flash_inactive_reason(vars(args))
+    if not reason and (not hasattr(torch_checkpoint, "create_selective_checkpoint_contexts")
+                       or not hasattr(torch.ops.flash_attn, "_flash_attn_varlen_forward")
+                       or not hasattr(torch.ops.flash_attn, "_flash_attn_forward")):
+        reason = "설치된 torch 또는 flash_attn에서 필요한 연산을 찾지 못했습니다"
+    if reason:
+        print(f"checkpointing: FA2 결과 보관 생략 — {reason}", flush=True)
+        return
+    layers = accelerator.unwrap_model(unet).layers
+    count = 0
+    for layer in layers:
+        if layer.gradient_checkpointing:
+            layer.forward = _flash_forward.__get__(layer)
+            count += 1
+    print(f"checkpointing: DiT 블록 {count}/{len(layers)}개에서 FA2 결과 보관", flush=True)
 
 
 def add_extra_arguments(parser):
@@ -76,6 +112,11 @@ def add_extra_arguments(parser):
                         help="LoRA 가중치 EMA(기본 0 = 끔). 저장 파일에 평균 가중치를 쓴다")
     parser.add_argument("--masked_prior_weight", type=float, default=0.0,
                         help="마스크 밖은 LoRA 0 원본 예측에 맞춘다(0 = 끔, 1 = 안쪽과 같은 무게). masked_loss 와 마스크가 필요하다")
+    parser.add_argument("--checkpointing_skip_blocks", type=int, default=0,
+                        help="gradient_checkpointing 일 때 앞쪽 이 수의 DiT 블록(42개 중)은 체크포인팅을 하지 않는다. 순전파 중간값을 "
+                             "VRAM 에 남겨 역전파의 재계산을 줄인다. 0 = 모든 블록 체크포인팅")
+    parser.add_argument("--checkpointing_save_flash", action="store_true",
+                        help="재계산하는 DiT 블록에서 Flash Attention 2의 순전파 결과를 보관한다")
     moss_prior.add_arguments(parser)
 
 
@@ -260,7 +301,8 @@ def share_half(parts, epoch):
     """이 에포크가 R 주기의 '낮은 비율' 에포크(학습률 절반)인지."""
     if len(parts) != 5:
         return False
-    first, until, rest, end, every = parts[0], parts[1], parts[2], parts[3], int(parts[4])
+    first, _, rest, end, every = parts
+    every = int(every)
     e = int(epoch)
     return every > 0 and e > end and (e - end) % every == 0 and first != rest
 
@@ -333,7 +375,7 @@ class ExtrasMixin:
 
     def _save_model(self, *, args, ckpt_name, **kw):
         # 에포크 LoRA 저장 범위(moss_save, 2026-11-14): 범위 밖 에포크 파일은 쓰지 않는다. 최종·스텝 저장은 그대로
-        e = moss_save.epoch_of_ckpt(ckpt_name)
+        e = moss_save.epoch_of_ckpt(ckpt_name, args.output_name)
         keep = save_keep(args)
         if e is not None and keep is not None and e not in keep:
             print(f"save: 에포크 {e} 는 저장 범위 밖이라 건너뜁니다", flush=True)
@@ -395,6 +437,8 @@ class ExtrasMixin:
 
     # ── compile: 시퀀스 축 동적 + 샘플 때는 컴파일 안 한 블록 ──
     def prepare_unet_with_accelerator(self, args, accelerator, unet):
+        moss_checkpoint.apply_skip(args, accelerator, unet)
+        apply_flash_checkpointing(args, accelerator, unet)
         model = super().prepare_unet_with_accelerator(args, accelerator, unet)
         if getattr(args, "compile", False):
             dit = accelerator.unwrap_model(model)
@@ -871,6 +915,7 @@ def caption_shuffle_groups(args):
 
 def prepare_args(args):
     """학습 전에 인자를 고친다."""
+    args.checkpointing_skip_blocks = moss_checkpoint.skip_count(getattr(args, "checkpointing_skip_blocks", 0))
     prepare_compile(args)
     keep = save_keep(args)
     if keep is not None and getattr(args, "save_every_n_epochs", None):

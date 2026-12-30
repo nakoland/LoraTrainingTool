@@ -1,0 +1,17 @@
+{
+  "worker": null,
+  "steps": 100,
+  "full": false,
+  "name": "sweep",
+  "cases": [
+    "int8-0",
+    "int8-8",
+    "int8-10",
+    "int8-12",
+    "int8-14",
+    "bf16-0",
+    "bf16-4"
+  ],
+  "profile_sha256": "bfc986aa4cfa57f2c2cb47a350ab29cdfda185a14948cc99a31241b02765829c",
+  "gpu": "name, driver_version, memory.total [MiB]\nNVIDIA GeForce RTX 5090, 610.88, 32607 MiB\n"
+}

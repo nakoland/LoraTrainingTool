@@ -5,7 +5,7 @@
 #   - 후보는 정해진 시드로 재현되므로 같은 설정에서 TE 디스크 캐시를 다시 쓴다.
 #   - 첫 후보는 원래 순서(트리거만 앞으로). 같은 태그가 두 번 든 줄은 한 번만 남긴다. 같은 결과는 한 번만.
 #   - 원래 캡션 후보(---===---)가 여럿이면 에포크별 모드는 번갈아 사용하며, 고정 모드는 후보마다 N 개를 만든다.
-#   - 여러 줄(자연어) 후보는 섞지 않는다.
+#   - 태그 줄 아래에 문장이 있으면 문장은 원문 그대로 늘 맨 뒤에 둔다.
 # 학습: install() 이 학습 프로세스 안에서 데이터셋을 만드는 함수를 감싼다(moss_extras.prepare_args, 아래 '학습 프로세스' 참고).
 # 캡션 함수(shuffle_variants·keep_words)는 UI 서버도 쓰므로 이 파일 맨 위에서 torch·sd-scripts 를 가져오지 않는다.
 import hashlib
@@ -68,6 +68,21 @@ def split_tags(caption, sep=","):
     return tags
 
 
+def split_tag_line(caption, sep=","):
+    """(태그 줄, 그대로 뒤에 붙일 나머지). 태그 줄 끝의 쉼표와 줄바꿈은 나머지에 남긴다."""
+    if not caption.strip():
+        return "", caption
+    head, newline, body = caption.partition("\n")
+    if not newline or not body.strip():
+        return caption, ""
+    last = head.split(sep)[-1].strip()
+    if last.endswith((".", "!", "?", "。", "！", "？")) and any(c.isalnum() for c in last):
+        return "", caption
+    tags = head.rstrip()
+    comma = tags.endswith(sep)
+    return tags, (sep if comma else "") + newline + body
+
+
 def tag_groups(caption, keep, style, sep):
     style_tags, triggers, rest = [], [], []
     for tag in split_tags(caption, sep):
@@ -80,12 +95,11 @@ def tag_groups(caption, keep, style, sep):
 def shuffle_variants(caption, keep, count=DEFAULT_COUNT, sep=",", *, style=()):
     """고정 모드의 후보. 첫 후보는 각 그룹 안에서 원래 순서를 유지한다."""
     caption = str(caption or "")
-    if not caption.strip() or "\n" in caption.strip():
-        return [caption]
+    tag_line, tail = split_tag_line(caption, sep)
     ks, styles = set(keep), set(style)
-    style_tags, triggers, rest = tag_groups(caption, ks, styles, sep)
+    style_tags, triggers, rest = tag_groups(tag_line, ks, styles, sep)
     joiner = sep + " "
-    first = joiner.join(style_tags + triggers + rest)
+    first = joiner.join(style_tags + triggers + rest) + tail
     count = max(1, min(MAX_COUNT, int(count or 1)))
     out = [first]
     possible = _fact(len(style_tags)) * _fact(len(triggers)) * _fact(len(rest))
@@ -102,7 +116,7 @@ def shuffle_variants(caption, keep, count=DEFAULT_COUNT, sep=",", *, style=()):
         rng.shuffle(a)
         rng.shuffle(b)
         rng.shuffle(c)
-        v = joiner.join(a + b + c)
+        v = joiner.join(a + b + c) + tail
         if v not in out:
             out.append(v)
     return out
@@ -117,17 +131,14 @@ def _ranked_tags(tags, rank, orders):
 
 
 def epoch_variant_count(caption, keep, style, sep):
-    if not caption.strip() or "\n" in caption.strip():
-        return 1
-    return math.prod(math.factorial(len(group)) for group in tag_groups(caption, keep, style, sep))
+    tag_line, _tail = split_tag_line(caption, sep)
+    return math.prod(math.factorial(len(group)) for group in tag_groups(tag_line, keep, style, sep))
 
 
 def epoch_variants(caption, keep, style, sep, image):
     """가능한 순서를 중복 없이 섞어, 필요한 만큼 읽을 수 있게 한다."""
-    if not caption.strip() or "\n" in caption.strip():
-        yield caption
-        return
-    groups = tag_groups(caption, keep, style, sep)
+    tag_line, tail = split_tag_line(caption, sep)
+    groups = tag_groups(tag_line, keep, style, sep)
     joiner = sep + " "
     orders = [math.factorial(len(group)) for group in groups]
     rng = random.Random(repr((VERSION, image, caption, sorted(keep), sorted(style), sep)))
@@ -143,7 +154,7 @@ def epoch_variants(caption, keep, style, sep, image):
         for group, radix in zip(groups, orders):
             rank, group_rank = divmod(rank, radix)
             tags.extend(_ranked_tags(group, group_rank, radix))
-        yield joiner.join(tags)
+        yield joiner.join(tags) + tail
 
 
 def combine_variants(captions, keep, count, sep=",", *, style=(), by_epoch=False, image=""):

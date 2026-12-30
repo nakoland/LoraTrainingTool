@@ -1,0 +1,23 @@
+{
+  "worker": null,
+  "steps": 100,
+  "full": false,
+  "check_comfy": true,
+  "name": "warm",
+  "cases": [
+    "int8-0",
+    "gc-14",
+    "sac-0",
+    "async-14"
+  ],
+  "profile_sha256": "bfc986aa4cfa57f2c2cb47a350ab29cdfda185a14948cc99a31241b02765829c",
+  "dataset_sha256": "1d41ba5cac246cc87759a0236a5c21fce7c8a4a036b8c466f98cb4fd334b84fa",
+  "packages": {
+    "torch": "2.9.1+cu128",
+    "flash-attn": "2.8.3+cu128torch2.9",
+    "accelerate": "1.15.0",
+    "triton-windows": "3.5.1.post24"
+  },
+  "allocator": null,
+  "gpu": "name, driver_version, memory.total [MiB]\nNVIDIA GeForce RTX 5090, 610.88, 32607 MiB\n"
+}

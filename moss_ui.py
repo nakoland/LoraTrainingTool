@@ -33,6 +33,7 @@ import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import moss_cache
+import moss_checkpoint
 import moss_dop
 import moss_prior
 import moss_shuffle
@@ -89,7 +90,7 @@ SECTION_FOR_KEY = {
     "memory": [
         "mixed_precision", "gradient_checkpointing", "cache_latents", "cache_latents_to_disk", "cache_text_encoder_outputs",
         "cache_text_encoder_outputs_to_disk", "convrot_int8", "convrot_int8_text_encoder", "blocks_to_swap",
-        "unsloth_offload_checkpointing", "attn_mode", "split_attn", "compile",
+        "unsloth_offload_checkpointing", "attn_mode", "split_attn", "compile", "checkpointing_skip_blocks", "checkpointing_save_flash",
     ],
     "slider": [
         "slider", "slider_method", "slider_target_class", "slider_positive", "slider_negative", "slider_anchor",
@@ -580,7 +581,8 @@ def dataset_images(config_path):
             m = masks.get(img)
             af = moss_masks.alpha_fraction(img)
             images.append({"path": img.replace("\\", "/"), "name": os.path.basename(img), "captions": captions,
-                           "mask": m.replace("\\", "/") if m else None, "size": image_size(img),  # 크기: 저해상도 보기·2배 확대
+                           "mask": m.replace("\\", "/") if m else None, "size": image_size(img),
+                           "mask_auto": bool(m and m.lower().endswith(".msk") and moss_masks.is_auto_mask(m)),  # 크기: 저해상도 보기·2배 확대
                            "mtime": image_mtime(img),
                            "alpha": round(af, 4) if af >= moss_masks.TRANSPARENT_MIN else 0})  # 투명 배경 비율(투명한 곳은 학습 안 함)
         folders.append({"path": rp.replace("\\", "/"), "name": os.path.basename(rp), "images": images,
@@ -772,7 +774,7 @@ def prior_drop_report(cfg, general, ds, subsets, add):
             got = [c for c in cands if moss_prior.strip_caption(c, drop) is not None]
             if got:
                 hit += 1
-                for t in (t.strip() for c in got for t in c.split(",")):
+                for t in (t.strip() for c in got for t in c.replace("\n", ",").split(",")):
                     if moss_prior.drop_set(t) & drop:
                         removed[t] = 1
                         seen |= moss_prior.drop_set(t)
@@ -812,7 +814,7 @@ def shuffle_report(cfg, general, ds, subsets, add):
             count = moss_shuffle.DEFAULT_COUNT
     mixed = {**general, **{k: v for k, v in ds.items() if k != "subsets"}}
     total = with_keep = n_out = 0
-    found, example, multi = set(), None, 0
+    found, example, kept_text, text_only = set(), None, 0, 0
     for sub in subsets:
         rp = resolve_path(sub.get("image_dir", ""))
         if not os.path.isdir(rp):
@@ -829,8 +831,10 @@ def shuffle_report(cfg, general, ds, subsets, add):
                 cs = [text] if not multiline and wildcard else split_caption(text, multiline, multi_sep)[0]
             except (OSError, UnicodeDecodeError):
                 cs = []
-            multi += sum("\n" in c for c in cs)
-            tags = {moss_shuffle.norm(t) for c in cs for t in c.split(sep)}
+            lines = [(c, *moss_shuffle.split_tag_line(c, sep)) for c in cs]
+            kept_text += sum(bool(tag_line) and bool(tail.strip()) for _c, tag_line, tail in lines)
+            text_only += sum(bool(c.strip()) and not tag_line for c, tag_line, _tail in lines)
+            tags = {moss_shuffle.norm(t) for _c, tag_line, _tail in lines for t in tag_line.split(sep)}
             got = [k for k in keep if k in tags]
             found.update(got)
             hit = bool(got)
@@ -868,7 +872,8 @@ def shuffle_report(cfg, general, ds, subsets, add):
     add("info", f"캡션 셔플({mode_label}): {estimate}, 스타일 {', '.join(style) or '없음'}, "
                 f"일반 {', '.join(general_triggers) or '없음'}{src} — "
                 f"트리거가 든 그림 {with_keep}/{total}장. TE 캐시를 만드는 시간이 후보 수만큼 늘어납니다"
-                + (f". 여러 줄(문장) 캡션 {multi}개는 섞지 않습니다" if multi else ""), "train")
+                + (f". 태그 줄 아래 문장이 있는 캡션 {kept_text}개는 태그만 섞고 문장은 맨 뒤에 둡니다" if kept_text else "")
+                + (f". 첫 줄부터 문장인 여러 줄 캡션 {text_only}개는 섞지 않습니다" if text_only else ""), "train")
     return rep_
 
 
@@ -1038,6 +1043,27 @@ def _analyze(config_path):
         add("error", "blocks_to_swap 은 unsloth/cpu_offload_checkpointing 과 함께 쓸 수 없습니다", "memory")
     if not cfg.get("gradient_checkpointing") and not cfg.get("unsloth_offload_checkpointing"):
         add("warn", "gradient_checkpointing 이 꺼져 있습니다 (사실상 필수)", "memory")
+    try:
+        skip = moss_checkpoint.skip_count(cfg.get("checkpointing_skip_blocks", 0))
+    except ValueError as exc:
+        add("error", str(exc), "memory", "checkpointing_skip_blocks")
+        skip = 0
+    if skip:
+        offload = cfg.get("unsloth_offload_checkpointing")
+        reason = moss_checkpoint.inactive_reason(cfg.get("gradient_checkpointing"), offload)
+        if reason:
+            add("warn" if offload else "info", reason, "memory", "checkpointing_skip_blocks")
+        elif skip > 10:
+            add("warn", f"재계산을 생략할 블록이 {skip}개입니다. RTX 5090 32GB에서 우루미 설정으로 측정했을 때 "
+                "12개와 14개에서 공유 메모리 사용량이 늘고 학습이 느려졌습니다. 전용 GPU 메모리 여유를 확인하세요.",
+                "memory", "checkpointing_skip_blocks")
+        elif skip > 8:
+            add("info", "우루미 설정으로 100스텝을 측정했을 때 10개에서 GPU 메모리 여유가 최소 2.45GiB였습니다. "
+                "다른 GPU 작업과 함께 실행할 때는 메모리 사용량을 확인하세요.", "memory", "checkpointing_skip_blocks")
+    if cfg.get("checkpointing_save_flash"):
+        reason = moss_checkpoint.flash_inactive_reason(dict(cfg, checkpointing_skip_blocks=skip))
+        if reason:
+            add("warn", f"FA2 결과 보관을 생략합니다. {reason}.", "memory", "checkpointing_save_flash")
     if cfg.get("fp8_base") or cfg.get("fp8_base_unet"):
         add("warn", "fp8_base 는 MOSS-Image 에서 무시됩니다 — convrot_int8 을 쓰세요", "memory")
     if cfg.get("mixed_precision", "no") == "fp16":
@@ -1456,6 +1482,13 @@ def _log_tail(path, size=65536):
         return ""
 
 
+def _log_result(tail):
+    """완료 표시는 마지막 모델 저장 뒤에 남는다. 예전 로그에는 학습기의 저장 메시지만 있다."""
+    failed = "Traceback (most recent call last)" in tail or bool(re.search(r"(?m)^moss_notified error\s*$", tail))
+    completed = bool(re.search(r"(?m)^moss_notified done\s*$|(?:^|\bINFO[ \t]+)model saved\.[ \t]*(?:train_network\.py:\d+)?\s*$", tail))
+    return completed and not failed, failed
+
+
 class TrainRunner:
     def __init__(self):
         self.lock = threading.Lock()
@@ -1508,6 +1541,10 @@ class TrainRunner:
             self.pid = st["pid"]
             self.log_path = st.get("log")
             self.config_path = st.get("config")
+            if self.log_path and self.config_path:
+                snap = os.path.splitext(self.log_path)[0] + "_settings"
+                if os.path.isfile(os.path.join(snap, os.path.basename(self.config_path))):
+                    self.settings_dir = snap
             self.started = st.get("started")
             self.train_started = st.get("train_started")
             self.resume_path = st.get("resume")
@@ -1524,14 +1561,20 @@ class TrainRunner:
             self._catchup = _file_size(self.log_path)
             self.exit_code = st.get("exit_code", "?")
             self.outcome, self.error, self.error_ack = st.get("outcome"), st.get("error", ""), bool(st.get("error_ack"))
-            if self.outcome is None:  # 예전 상태 파일: 종료 코드로 정한다(모르면 None)
-                c = self.exit_code
-                self.outcome = "done" if c == 0 else "stopped" if c == "중지됨" else "error" if isinstance(c, int) else None
-                if self.outcome == "error":
-                    self.error = moss_notify.error_summary(_log_tail(st["log"]).splitlines())
+            # UI 가 꺼진 사이 종료됐거나 예전 UI 가 진행률만 보고 완료로 기록한 경우도 확인한다.
+            tail = _log_tail(self.log_path, 200000)
+            completed, failed = _log_result(tail)
+            if self.exit_code == "중지됨" or re.search(r"(?m)^moss_stopped ", tail):
+                self.outcome = "stopped"
+            elif failed or (isinstance(self.exit_code, int) and self.exit_code != 0):
+                self.outcome = "error"
+            elif self.outcome is None and (self.exit_code == 0 or completed):
+                self.outcome = "done"
+            if self.outcome == "error" and not self.error:
+                self.error = moss_notify.error_summary(tail.splitlines())
             if self.outcome == "error" and (not self.error or self.error.startswith("종료 코드")):
                 # 예외 줄이 없으면 학습 파이썬의 종료 코드를 풀이한다(예: Windows 종료로 끊김)
-                self.error = moss_notify.exit_reason(_log_tail(st["log"]).splitlines()) or self.error
+                self.error = moss_notify.exit_reason(tail.splitlines()) or self.error
 
     def _save_state(self, **extra):
         st = {"pid": self.pid, "log": self.log_path, "config": self.config_path, "started": self.started,
@@ -1557,7 +1600,7 @@ class TrainRunner:
         if clicked is None or not now - 600 < clicked <= now + 1:  # 없거나 엉뚱한 값이면 지금
             clicked = now
         with self.lock:
-            if self.running():
+            if self.running() or (self.pid and self.exit_code is None):
                 raise RuntimeError("이미 학습이 실행 중입니다")
             if not os.path.isfile(PYTHON):
                 raise RuntimeError(f"venv 파이썬이 없습니다: {PYTHON}")
@@ -1745,12 +1788,18 @@ class TrainRunner:
             f.seek(self._offset)
             data = f.read(4 * 1024 * 1024)
         if data:
-            self._chunk_at = self._offset  # 이 조각이 시작한 위치(_catchup 과 비교: 지난 로그인지)
-            self._offset += len(data)
             with self.lock:
+                if self.log_path != path:
+                    return
+                self._chunk_at = self._offset  # 이 조각이 시작한 위치(_catchup 과 비교: 지난 로그인지)
+                self._offset += len(data)
                 self._feed(self._decoder.decode(data))
         if self.exit_code is None and self.pid and not self.running():
+            # 다시 붙은 직후 큰 로그의 앞부분만 읽었거나, 읽는 동안 마지막 줄이 추가됐을 수 있다.
+            if self.log_path != path or self._offset < os.path.getsize(path):
+                return
             code = self.proc.poll() if self.proc is not None else "?"
+            completed, failed = _log_result(_log_tail(path, 200000))
             with self.lock:
                 if self.partial.strip():
                     self._push_line(self.partial)
@@ -1761,38 +1810,38 @@ class TrainRunner:
                 if os.path.exists(STOP_FILE):
                     os.remove(STOP_FILE)
                 self._push_line(f"[UI] 학습 프로세스 종료 (exit code: {self.exit_code})")
-                # UI 를 다시 켜 붙은 학습은 종료 코드를 모르므로 진행률로 끝까지 갔는지 본다
-                done = code == 0 or (code == "?" and self.progress.get("total") and self.progress.get("step") == self.progress["total"])
+                # 100% 뒤에도 최종 저장이 실패할 수 있다. 재연결 시에는 로그로 완료를 확인한다.
+                done = not failed and (code == 0 or (code == "?" and completed))
+                stopped = self.stop_requested or bool(self.saved_state)
                 cleanup, why = None, "이어하기를 마쳐"
-                if self.resume_path and self.saved_state:
+                if self.resume_path and self.saved_state and not failed and code in (0, "?"):
                     # 이어하던 학습을 다시 중지함: 새 중단 지점이 온전히 있을 때만 이전 중단 지점을 지운다(에포크 상태는 남김)
                     new = resolve_path(self.saved_state)
                     if (STOP_STATE_RE.match(os.path.basename(self.resume_path)) and norm(new) != norm(self.resume_path)
                             and os.path.isfile(os.path.join(new, "train_state.json"))):
                         cleanup, why = self.resume_path, "새 중단 지점을 저장해 이전"
-                elif done and not self.stop_requested:
+                elif done and completed and not stopped:
                     cleanup = self.resume_path
                 # 결과와 알림: 학습 파일이 이미 알렸으면(moss_notified 줄) 다시 보내지 않는다(강제 종료·충돌만 여기서)
                 texts = [t for _s, t in self.lines]
-                stopped = self.stop_requested or any(t.startswith("moss_stopped ") for t in texts[-50:])
                 self.outcome = "stopped" if stopped else "done" if done else "error"
                 self.error = moss_notify.error_summary(texts[-400:]) if self.outcome == "error" else ""
                 if self.outcome == "error" and not self.error:
                     self.error = moss_notify.exit_reason(texts[-80:]) or (
                         f"종료 코드 {code}" if code != "?" else "이유를 알 수 없이 끝났습니다(UI 밖에서 종료)")
-                notified = any(moss_notify.NOTIFIED_RE.match(t) for t in texts[-50:])
+                notified = any(t.strip() == f"moss_notified {self.outcome}" for t in texts[-50:])
                 name = os.path.splitext(os.path.basename(self.config_path or ""))[0]
                 if not notified and self.outcome == "done":
                     moss_notify.notify("MOSS 학습 완료", f"{name} — 학습이 끝났습니다")
                 elif not notified and self.outcome == "error":
                     moss_notify.notify("MOSS 학습 오류", f"{name} — {self.error}", error=True)
             if cleanup:
-                removed, failed = remove_resumed_states(cleanup)
+                removed, failures = remove_resumed_states(cleanup, self.saved_state)
                 with self.lock:
                     self.cleaned = removed
                     for p in removed:
                         self._push_line(f"[UI] {why} 상태 폴더를 지웠습니다: {p}")
-                    for p, err in failed:
+                    for p, err in failures:
                         self._push_line(f"[UI] 상태 폴더를 지우지 못했습니다: {p} ({err})")
             self._save_state(exit_code=self.exit_code)
             cb = self.on_finish
@@ -1960,9 +2009,9 @@ class TrainQueue:
         problems, conflicts = self.check(todo, others)
         if problems:
             return {"problems": problems}
-        if conflicts and not overwrite:
-            return {"conflicts": conflicts}
         with self.lock:
+            if not self._confirm_outputs(todo, conflicts, overwrite):
+                return {"conflicts": conflicts}
             self.items.append(item)
             running = self.runner.running()
             finished = not running and self.runner.exit_code is not None  # 점검하는 사이 끝났고 마무리까지 됨
@@ -2022,8 +2071,19 @@ class TrainQueue:
             names[key] = label
             c = None if resume else existing_outputs(i["config"])  # 이어하기는 같은 이름에 이어 쓰는 것이 정상(/api/start 와 같음)
             if c:
-                conflicts.append({"config": label, **c})
+                conflicts.append({"config": label, "item_id": i["id"], **c})
         return problems, conflicts
+
+    @staticmethod
+    def _confirm_outputs(items, conflicts, overwrite):
+        # UI 는 확인 창을 띄울 때 본 결과의 서명을 돌려준다. 이전 UI 의 overwrite=true 도 받는다.
+        if conflicts and overwrite is not True:
+            if not isinstance(overwrite, list) or any(c["signature"] not in overwrite for c in conflicts):
+                return False
+        accepted = {c["item_id"]: c["signature"] for c in conflicts}
+        for item in items:
+            item["confirmed_output"] = accepted.get(item["id"])
+        return True
 
     def start(self, overwrite=False):
         with self.lock:
@@ -2033,9 +2093,9 @@ class TrainQueue:
         problems, conflicts = self.check(waiting)  # analyze 는 수 초 걸릴 수 있어 잠금 밖에서
         if problems:
             return {"problems": problems}
-        if conflicts and not overwrite:
-            return {"conflicts": conflicts}
         with self.lock:
+            if not self._confirm_outputs(waiting, conflicts, overwrite):
+                return {"conflicts": conflicts}
             self.active, self.note = True, ""
             self._save()
         threading.Thread(target=self._next, daemon=True).start()
@@ -2079,14 +2139,22 @@ class TrainQueue:
                     self._save()
                     break
             label = os.path.splitext(os.path.basename(item["config"]))[0]
-            problems = self.check([item])[0] if os.path.isfile(item["config"]) else [f"{label}: 설정 파일이 없습니다"]
+            try:
+                problems, conflicts = self.check([item])
+            except (OSError, ValueError) as e:
+                problems, conflicts = [f"{label}: {e}"], []
             with self.lock:
-                if not self.active or item.get("status") != "wait":
+                if not self.active or item.get("status") != "wait" or item not in self.items:
                     return
                 if problems:  # 대기 중에 설정이 바뀌어 오류가 생김 → 건너뛴다
                     item.update(status="error", error="시작 전 점검: " + problems[0], ended=time.time())
                     self._save()
                     continue
+                if conflicts and conflicts[0]["signature"] != item.get("confirmed_output"):
+                    self.active = False
+                    self.note = f"{label}: 대기 중 같은 이름의 결과가 생기거나 바뀌었습니다. '연속 학습 시작'으로 덮어쓸지 확인하세요"
+                    self._save()
+                    return
                 try:
                     studio.stop()  # 스튜디오 모델이 올라가 있으면 VRAM 을 비운다
                     pos = [i["id"] for i in self.items].index(item["id"]) + 1
@@ -2112,7 +2180,15 @@ class TrainQueue:
 def output_key(config_path):
     """설정이 결과를 쓰는 곳: (출력 폴더, 출력 이름)."""
     cfg = flatten_config(tomllib.loads(read_text(config_path)))
-    return norm(resolve_path(cfg.get("output_dir")) or ""), cfg.get("output_name") or "last"
+    return norm(resolve_path(cfg.get("output_dir")) or ""), os.path.normcase(cfg.get("output_name") or "last")
+
+
+def _model_group(stem, output_name=None):
+    """최종 파일은 이름에 에포크처럼 보이는 숫자가 붙어 있어도 설정의 이름을 우선한다."""
+    if output_name and os.path.normcase(stem) == os.path.normcase(output_name):
+        return output_name
+    m = MODEL_NAME_RE.fullmatch(stem)
+    return m[1] if m else stem
 
 
 def resume_states(config_path):
@@ -2127,9 +2203,11 @@ def resume_states(config_path):
     if ds_path and os.path.isfile(ds_path):
         general, ds = load_dataset(ds_path)[1:3]
         batch = ds.get("batch_size", general.get("batch_size", 1))
+    if cfg.get("dop") and not cfg.get("slider"):
+        batch = 1  # moss_dop.prepare_args 가 실제 학습에 쓰는 값
     # output_name 이 없으면 sd-scripts 가 중지·에포크·마지막 상태에 서로 다른 기본 이름을 쓴다
     names = [cfg["output_name"]] if cfg.get("output_name") else ["at", "epoch", "last"]
-    own = re.compile(rf"(?:{'|'.join(map(re.escape, names))})(?:-step\d{{8}}|-\d{{6}})?-state")
+    own = re.compile(rf"(?:{'|'.join(map(re.escape, names))})(?:-step\d{{8}}|-\d{{6}})?-state", re.IGNORECASE)
     rows = []
     for e in os.scandir(out):
         state_file = os.path.join(e.path, "train_state.json")
@@ -2162,18 +2240,21 @@ def delete_state_dir(path):
     shutil.rmtree(path)
 
 
-def remove_resumed_states(path):
+def remove_resumed_states(path, replacement=None):
     """이어하기가 끝까지 갔거나 다시 중지해 새 중단 지점이 생긴 뒤 그 상태 폴더를 지운다. 같은 이름으로 그보다 먼저 중지해 남은 상태 폴더도
     이미 이어 쓴 지점이라 함께 지운다(에포크마다 저장한 상태는 남긴다). 반환: (지운 경로, [(경로, 오류)])."""
     targets = [path]
     m = STOP_STATE_RE.match(os.path.basename(path))
-    name = m[1] if m else MODEL_NAME_RE.match(os.path.basename(path)[: -len("-state")])[1]
+    # 에포크 상태와 숫자로 끝나는 최종 상태는 파일 이름만으로 원래 출력 이름을 확정할 수 없다.
+    name = os.path.normcase(m[1]) if m else None
+    protected = norm(resolve_path(replacement))
     try:
         limit = os.path.getmtime(os.path.join(path, "train_state.json"))
         for e in os.scandir(os.path.dirname(path)):
             m = STOP_STATE_RE.match(e.name)
             state_file = os.path.join(e.path, "train_state.json")
-            if m and m[1] == name and norm(e.path) != norm(path) and os.path.isfile(state_file) and os.path.getmtime(state_file) < limit:
+            if (m and os.path.normcase(m[1]) == name and norm(e.path) not in (norm(path), protected)
+                    and os.path.isfile(state_file) and os.path.getmtime(state_file) < limit):
                 targets.append(e.path)
     except OSError:
         pass
@@ -2194,12 +2275,39 @@ def existing_outputs(config_path):
     name = cfg.get("output_name") or "last"
     if not out or not os.path.isdir(out):
         return None
-    g = next((g for g in output_groups(out) if g["name"] == name), None)
-    states = sum(1 for e in os.scandir(out) if e.is_dir() and e.name.endswith("-state") and MODEL_NAME_RE.match(e.name[: -len("-state")])[1] == name)
-    models, samples = (len(g["models"]), len(g["samples"])) if g else (0, 0)
-    if not (models or samples or states):
+    # 대기 중 추가되거나 교체된 결과까지 구분하도록, 확인받은 경로와 파일별 메타데이터를 함께 기억한다.
+    key = os.path.normcase(name)
+    files = []
+    counts = {"models": 0, "samples": 0, "states": 0}
+
+    def record(kind, entry):
+        st = entry.stat()
+        files.append((kind, os.path.normcase(entry.name), st.st_size, st.st_mtime_ns))
+        counts[kind] += 1
+
+    for e in os.scandir(out):
+        stem, ext = os.path.splitext(e.name)
+        if ext.lower() in {".safetensors", ".ckpt", ".pt"} and e.is_file():
+            if os.path.normcase(_model_group(stem, name)) == key:
+                record("models", e)
+        elif (e.name.endswith("-state") and e.is_dir()
+              and os.path.normcase(_model_group(e.name.removesuffix("-state"), name)) == key):
+            record("states", e)
+            state = os.path.join(e.path, "train_state.json")
+            if os.path.isfile(state):
+                st = os.stat(state)
+                files.append(("state_json", e.name, st.st_size, st.st_mtime_ns))
+    samples = os.path.join(out, "sample")
+    if os.path.isdir(samples):
+        for e in os.scandir(samples):
+            stem, ext = os.path.splitext(e.name)
+            m = SAMPLE_NAME_RE.match(stem)
+            if m and os.path.normcase(m[1] or "") == key and ext.lower() in IMAGE_EXTENSIONS and e.is_file():
+                record("samples", e)
+    if not files:
         return None
-    return {"name": name, "output_dir": out.replace("\\", "/"), "models": models, "samples": samples, "states": states}
+    signature = hashlib.sha256(repr((norm(out), key, sorted(files))).encode()).hexdigest()
+    return {"name": name, "output_dir": out.replace("\\", "/"), **counts, "signature": signature}
 
 
 # ---------------------------------------------------------------------------
@@ -2209,7 +2317,6 @@ def existing_outputs(config_path):
 RUN_LOG_RE = re.compile(r"^train_(\d{8}_\d{6})\.log$")
 RUN_NOTES = os.path.join(RUN_LOG_DIR, "run_notes.json")
 RUN_RATINGS = os.path.join(RUN_LOG_DIR, "run_ratings.json")
-RUN_SLACK = 180  # 로그가 끝난 뒤 이만큼(초)까지 생긴 파일도 그 실행의 것으로 본다
 RUN_BATCHES_PER_EPOCH_RE = re.compile(r"num batches per epoch[^:\r\n]*:[ \t]*(\d+)")
 RUN_ACCUMULATION_RE = re.compile(r"gradient accumulation steps[^=\r\n]*=[ \t]*(\d+)")
 RUN_CHECKPOINT_RE = re.compile(r"(?m)^moss_(?:saved_state|stopped) ([^\r\n]+)")
@@ -2239,6 +2346,7 @@ def _parse_run_log(path):
     with open(path, "rb") as f:
         text = f.read(32 * 1024 * 1024).decode("utf-8", "replace")
     tail = _log_tail(path, 200000) if st.st_size > 32 * 1024 * 1024 else text[-200000:]
+    completed, failed = _log_result(tail)
     first = text.split("\n", 1)[0]
     cmd = first[2:] if first.startswith("> ") else ""
     progress = PROGRESS_RE.finditer(text)
@@ -2263,8 +2371,7 @@ def _parse_run_log(path):
                      "image_count": int(image_count), "count": int(repeat)}
                     for path, image_count, repeat in RUN_SUBSET_RE.findall(setup)],
         "stopped": bool(re.search(r"(?m)^moss_stopped ", text)) or bool(re.search(r"(?m)^moss_stopped ", tail)),
-        "completed": bool(re.search(r"(?m)^moss_notified done\s*$", tail)),
-        "error": "Traceback (most recent call last)" in tail or bool(re.search(r"(?m)^moss_notified error\s*$", tail)),
+        "completed": completed, "error": failed,
         # 설정에서 꺼져 있어도 투명 배경 그림이 있으면 학습 코드가 마스크 학습을 켠다(moss_extras.prepare_args)
         "mask_auto": bool(re.search(r"(?m)^masks: 투명 배경 그림 \d+장이 있어 마스크 학습을 켭니다", setup)),
     }
@@ -2309,7 +2416,7 @@ def _out_listing(out, cache):
         for e in os.scandir(out):
             if e.is_file() and os.path.splitext(e.name)[1].lower() in {".safetensors", ".ckpt", ".pt"}:
                 models.append({"name": e.name, "path": e.path.replace("\\", "/"), "size": e.stat().st_size, "mtime": e.stat().st_mtime,
-                               "group": MODEL_NAME_RE.match(os.path.splitext(e.name)[0])[1]})
+                               "stem": os.path.splitext(e.name)[0]})
             elif e.is_dir() and e.name.endswith("-state") and os.path.isfile(os.path.join(e.path, "train_state.json")):
                 stf = os.path.join(e.path, "train_state.json")
                 try:
@@ -2317,7 +2424,7 @@ def _out_listing(out, cache):
                 except (OSError, ValueError):
                     continue
                 states.append({"name": e.name, "path": e.path.replace("\\", "/"), "mtime": os.path.getmtime(stf),
-                               "group": MODEL_NAME_RE.match(e.name[: -len("-state")])[1], "step": tst.get("current_step"),
+                               "stem": e.name.removesuffix("-state"), "step": tst.get("current_step"),
                                "total": tst.get("total_steps"), "epoch": tst.get("current_epoch"),
                                "size": sum(f.stat().st_size for f in os.scandir(e.path) if f.is_file())})
         sd = os.path.join(out, "sample")
@@ -2336,8 +2443,13 @@ def _out_listing(out, cache):
 def _run_files(info, cache):
     """실행 시간 안에 그 이름으로 생긴 LoRA·샘플·상태 폴더."""
     models, samples, states = _out_listing(info["output_dir"], cache)
-    lo, hi, name = info["started"] - 5, info["ended"] + RUN_SLACK, info["output_name"]
-    pick = lambda xs: [x for x in xs if x["group"] == name and lo <= x["mtime"] <= hi]
+    # 삭제도 이 목록을 쓴다. 시작 전·종료 후에는 같은 이름의 다른 실행이 쓴 파일일 수 있다.
+    lo, hi, name = info["started"], info["ended"], info["output_name"]
+
+    def pick(xs):
+        return [x for x in xs if lo <= x["mtime"] <= hi
+                and os.path.normcase(x["group"] if "group" in x else _model_group(x["stem"], name)) == os.path.normcase(name)]
+
     return pick(models), pick(samples), pick(states)
 
 
@@ -2374,13 +2486,11 @@ def _run_status(log, li):
     code = runner.exit_code if current else None
     if li["stopped"] or code == "중지됨":
         return "stopped"
+    if li["error"] or (current and runner.outcome == "error"):
+        return "error"
     if isinstance(code, int):
         return "done" if code == 0 else "error"
     if li["completed"]:
-        return "done"
-    if li["error"]:
-        return "error"
-    if li["total"] and li["step"] == li["total"]:
         return "done"
     return "ended"
 
@@ -2680,8 +2790,11 @@ def run_settings_compare(run_id, restore=False):
         if not same:
             files.append({"label": label, "path": dst.replace("\\", "/"), "exists": os.path.isfile(dst)})
     if restore:
-        if runner.running() and runner.config_path and norm(runner.config_path) == norm(orig):
-            raise RuntimeError("이 설정으로 학습하는 중에는 되돌릴 수 없습니다")
+        # 학습 중인 바로 그 실행의 사본으로 되돌리는 것은 허용한다(학습이 쓰는 값으로 돌아가는 것이고,
+        # 샘플 프롬프트는 샘플 때마다 다시 읽으므로 오히려 필요하다). 다른 실행의 사본은 학습 중인 설정을 바꾸므로 막는다.
+        if (runner.running() and runner.config_path and norm(runner.config_path) == norm(orig)
+                and not (runner.settings_dir and norm(runner.settings_dir) == norm(sdir))):
+            raise RuntimeError("이 설정으로 학습하는 중에는 지금 학습 중인 실행의 사본으로만 되돌릴 수 있습니다")
         for label, src, dst in pairs:
             if label != "설정" and not is_inside(dst, HERE):  # my_moss 밖의 파일은 건드리지 않는다
                 continue
@@ -2694,8 +2807,9 @@ def run_settings_compare(run_id, restore=False):
 recycle = moss_masks.recycle  # 파일·폴더를 Windows 휴지통으로(학습 준비도 같은 함수로 바뀐 그림의 마스크를 버린다)
 
 
-def run_delete(run_id, confirm=False):
-    """실행이 만든 LoRA·샘플·이어하기 상태와 실행 기록을 휴지통으로. 학습 폴더(그림·캡션)는 건드리지 않는다."""
+def run_delete(run_id, confirm=False, comfy_dir="", files_only=False):
+    """실행이 만든 LoRA·샘플·이어하기 상태와 실행 기록을 휴지통으로. 학습 폴더(그림·캡션)는 건드리지 않는다.
+    comfy_dir 이 있으면 그 폴더에 있는 같은 이름의 LoRA 파일도 함께(없는 파일은 무시)."""
     log, sdir = run_settings_files(run_id)
     info = run_info(run_id, {}, {}, {})
     if info["status"] == "running":
@@ -2703,12 +2817,28 @@ def run_delete(run_id, confirm=False):
     models, samples, states = _run_files(info, {}) if info.get("output_dir") else ([], [], [])
     targets = [m["path"] for m in models] + [x["path"] for x in samples] + [x["path"] for x in states] + [log] + ([sdir] if sdir else [])
     size = sum(m["size"] for m in models) + sum(x["size"] for x in samples) + sum(x["size"] for x in states)
-    res = {"models": len(models), "samples": len(samples), "states": len(states), "bytes": size, "folder": info.get("output_dir")}
+    exported = []
+    cdir = resolve_path(str(comfy_dir or "").strip().strip('"')) if comfy_dir else ""
+    if cdir and os.path.isabs(cdir) and os.path.isdir(cdir):
+        out_dir = resolve_path(info.get("output_dir") or "")
+        for m in models:
+            p = os.path.join(cdir, os.path.basename(m["path"]))
+            if os.path.isfile(p) and norm(p) != norm(m["path"]) and not (out_dir and is_inside(p, out_dir)):
+                exported.append(p)
+    if files_only:  # LoRA 파일(출력 폴더 + ComfyUI 폴더)만. 샘플·상태·실행 기록·메모는 남긴다
+        targets = [m["path"] for m in models]
+        samples, states = [], []
+        size = sum(m["size"] for m in models)
+    targets = exported + targets
+    size += sum(os.path.getsize(p) for p in exported)
+    res = {"models": len(models), "samples": len(samples), "states": len(states), "bytes": size,
+           "folder": info.get("output_dir"), "exported": len(exported)}
     if confirm:
         with _run_annotations_lock:
             recycle(targets)
-            _set_run_annotation(RUN_NOTES, run_id, None)
-            _set_run_annotation(RUN_RATINGS, run_id, None)
+            if not files_only:
+                _set_run_annotation(RUN_NOTES, run_id, None)
+                _set_run_annotation(RUN_RATINGS, run_id, None)
         res["deleted"] = True
     return res
 
@@ -2822,7 +2952,7 @@ def _loss_runs(out, since):
         log = os.path.join(RUN_LOG_DIR, f)
         try:
             ended = os.path.getmtime(log)
-            if ended + RUN_SLACK < since:  # 남아 있는 가장 오래된 파일보다 먼저 끝난 실행은 읽지 않는다
+            if ended < since:  # 남아 있는 가장 오래된 파일보다 먼저 끝난 실행은 읽지 않는다
                 continue
             target, name = _loss_target(m[1])
             if target != norm(out):
@@ -2852,10 +2982,11 @@ def add_epoch_loss(out, groups):
                 epoch = int(col[1]) if col else None
             else:
                 num = re.search(r"-(\d{6})$", stem)
-                epoch = int(num[1]) if num else "final" if stem == g["name"] else None
+                epoch = "final" if os.path.normcase(stem) == os.path.normcase(g["name"]) else int(num[1]) if num else None
             if epoch is None:
                 continue
-            run = next((r for r in reversed(runs) if r[2] == (g["name"] or "last") and r[0] - 5 <= f["mtime"] <= r[1] + RUN_SLACK), None)
+            run = next((r for r in reversed(runs) if r[0] <= f["mtime"] <= r[1]
+                        and os.path.normcase(r[2]) == os.path.normcase(g["name"] or "last")), None)
             if run:
                 loss = run[3].get(run[4] if epoch == "final" else epoch)
                 if loss is not None:
@@ -2863,15 +2994,18 @@ def add_epoch_loss(out, groups):
     return groups
 
 
-def output_groups(out):
+def output_groups(out, output_name=None):
     """출력 폴더의 LoRA·샘플을 output_name 별로 묶어 최신순으로 준다. 출력 폴더는 학습끼리 함께 쓴다."""
     groups = {}
 
     def group(name):
-        return groups.setdefault(name, {"name": name, "models": [], "samples": []})
+        key = os.path.normcase(name)
+        if output_name and os.path.normcase(output_name) == key:
+            name = output_name
+        return groups.setdefault(key, {"name": name, "models": [], "samples": []})
 
     for f in list_files(out, {".safetensors", ".ckpt", ".pt"}, None):
-        group(MODEL_NAME_RE.match(os.path.splitext(f["name"])[0])[1])["models"].append(f)
+        group(_model_group(os.path.splitext(f["name"])[0], output_name))["models"].append(f)
     for f in list_files(os.path.join(out, "sample") if out else "", IMAGE_EXTENSIONS, None):
         m = SAMPLE_NAME_RE.match(os.path.splitext(f["name"])[0])
         group(m[1] or "" if m else "")["samples"].append(f)
@@ -3320,6 +3454,11 @@ def pending_texts(body, *, saving=False):
     cfg = flatten_config(tomllib.loads("\n".join(config_lines)))
 
     ds_path = resolve_path(cfg.get("dataset_config"))
+    sp = resolve_path(cfg.get("sample_prompts"))
+    if ds_path and norm(ds_path) == norm(config_path):
+        raise ValueError("데이터셋 설정은 학습 설정과 다른 파일이어야 합니다")
+    if sp and norm(sp) in (norm(config_path), norm(ds_path)):
+        raise ValueError("샘플 프롬프트는 학습 설정·데이터셋과 다른 파일이어야 합니다")
     ds_file_changed = norm(ds_path) != norm(resolve_path(old_cfg.get("dataset_config")))
     ds_update = None
     new_dataset = None
@@ -3374,10 +3513,7 @@ def pending_texts(body, *, saving=False):
         out.append(ds_update)
     prompts = body.get("prompts")
     refresh_sample = dataset_changed and saving
-    if cfg.get("sample_prompts") and (prompts is not None or refresh_sample):
-        sp = resolve_path(cfg["sample_prompts"])
-        if refresh_sample and norm(sp) in (norm(config_path), norm(ds_path)):
-            raise ValueError("샘플 프롬프트는 학습 설정·데이터셋과 다른 파일이어야 합니다")
+    if sp and (prompts is not None or refresh_sample):
         old = read_text(sp) if os.path.exists(sp) else None
         if refresh_sample:
             if new_dataset is None and ds_path and os.path.isfile(ds_path):
@@ -3482,12 +3618,13 @@ def save_profile(body):
             if os.path.isfile(old):
                 shutil.copy2(old, copy)
             lines = toml_set(lines, None, 0, key, copy.replace("\\", "/"))
-        lines = toml_set(lines, None, 0, "output_name", name)
         new = "\n".join(lines)
         validate_toml(new)
         config_path = os.path.join(dest, name + ".toml")
         write_text_atomic(config_path, new)
-        result = save_all({**body, "config_path": config_path})
+        # 화면에서 수정 중이던 출력 이름보다 새 프로필의 고유 이름이 우선한다.
+        changes = {**body.get("config", {}), "output_name": name}
+        result = save_all({**body, "config_path": config_path, "config": changes})
     except Exception:
         shutil.rmtree(dest, ignore_errors=True)
         raise
@@ -3800,13 +3937,66 @@ def dataset_mask_save(config_path, image, data_url, image_mtime_seen=None):
     return {"mask": dest.replace("\\", "/")}
 
 
-def dataset_mask_clear(config_path, folders, images, confirm):
+def dataset_mask_clear(config_path, folders, images, confirm, kind=None):
     """학습 폴더(folders) 또는 고른 그림(images)의 마스크(.msk)를 휴지통으로. confirm 이 아니면 개수만 센다."""
     targets = _mask_targets(config_path, folders, images)
     paths = [moss_masks.msk_path(img) for img, _s in targets if os.path.isfile(moss_masks.msk_path(img))]
+    if kind in ("auto", "manual"):  # 자동 만들기가 만든 것 / 그 밖(직접 그린 것·표식 도입 전 것)
+        paths = [p for p in paths if moss_masks.is_auto_mask(p) == (kind == "auto")]
     if confirm and paths:
         recycle(paths)
     return {"count": len(paths), "removed": bool(confirm and paths)}
+
+
+_dataset_mask_lock = threading.Lock()
+
+
+def dataset_mask_expand(config_path, images, expand_px):
+    """저장된 마스크의 검은 영역을 원본 해상도에서 넓힌다."""
+    import cv2
+    import numpy as np
+    from PIL import Image
+
+    if not _valid_mask_expansion(expand_px) or expand_px == 0:
+        raise ValueError("경계 확장은 1~128 사이의 정수(px)로 입력해 주세요")
+    if automasker.status().get("running"):
+        raise RuntimeError("마스크 자동 만들기가 끝난 뒤 확장해 주세요")
+
+    folder_masks, results, done, errors = {}, {}, {}, []
+    unchanged = 0
+    for image, sub in _mask_targets(config_path, None, images):
+        if image in done:
+            continue
+        key = (os.path.dirname(image), legacy_mask_dir(sub))
+        if key not in folder_masks:
+            folder_masks[key] = moss_masks.folder_masks(*key)
+        source = folder_masks[key].get(image)
+        dest = moss_masks.msk_path(image)
+        dest_key = norm(dest)
+        try:
+            if dest_key not in results:
+                if not source or os.path.getmtime(image) > os.path.getmtime(source) + moss_masks.STALE_SLACK:
+                    unchanged += 1
+                    continue
+                with Image.open(image) as im:
+                    size = im.size
+                mask = moss_masks.mask_channel(source)
+                if not moss_masks.aspect_ok(mask.size, size):
+                    raise ValueError("그림과 마스크의 가로세로 비가 다릅니다")
+                if mask.size != size:
+                    mask = mask.resize(size, Image.BILINEAR)
+                pixels = np.asarray(mask)
+                expanded = moss_masks.expand_excluded(pixels, expand_px)
+                if np.array_equal(pixels, expanded):
+                    unchanged += 1
+                    continue
+                auto = source.lower().endswith(moss_masks.MASK_EXT) and moss_masks.is_auto_mask(source)
+                moss_masks.save_mask(Image.fromarray(expanded), dest, auto=auto)
+                results[dest_key] = {"mask": dest.replace("\\", "/"), "mask_auto": auto}
+            done[image] = {"image": image.replace("\\", "/"), **results[dest_key]}
+        except (OSError, ValueError, cv2.error) as e:
+            errors.append(f"{os.path.basename(image)}: {e}")
+    return {"done": list(done.values()), "unchanged": unchanged, "errors": errors}
 
 
 UPSCALE_BACKUP_DIR = "ORIGINAL_FORMAT"  # 2배 확대 전 원본을 옮겨 두는 학습 폴더 안 폴더(EXCLUDED_DIRS 라 학습·폴더 선택에서 빠짐)
@@ -3859,7 +4049,8 @@ def upscale2x_image(img):
         shutil.copy2(msk, _unique_path(os.path.join(bdir, os.path.basename(msk))))
         with Image.open(msk) as m:
             m2 = m.convert("L").resize((m.width * 2, m.height * 2), Image.NEAREST)
-        moss_masks.save_mask(m2, msk)
+        was_auto = moss_masks.is_auto_mask(msk)
+        moss_masks.save_mask(m2, msk, auto=was_auto)
     for f in os.listdir(d):  # 예전 크기의 latent 캐시(이름에 원본 크기가 들어 있어 더는 쓰이지 않음)
         mm = moss_cache.LATENT_RE.match(f)
         if mm and mm.group("stem").lower() == stem.lower():
@@ -3905,9 +4096,7 @@ def _mask_targets(config_path, folders, images):
 
 AUTOMASK_SCRIPT = os.path.join(HERE, "moss_automask.py")
 AUTOMASK_LOG = os.path.join(RUN_LOG_DIR, "automask.log")
-AUTOMASK_MODEL = "selfie_multiclass_256x256.tflite"
-AUTOMASK_SHA256 = "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0"
-AUTOMASK_KINDS = ("person", "head", "body_clothes", "clothes", "not_faces", "background")
+AUTOMASK_SAM_MODEL = "sam3.1_multiplex_fp16.safetensors"  # Comfy-Org/sam3.1, 1.75GB. Fizgig 가 받아 두는 파일과 같다
 FIZGIG_DIR = os.path.join(os.path.dirname(ROOT), "Fizgig")  # 같은 폴더에 설치된 Fizgig 의 venv·모델을 빌려 쓴다(받지 않음)
 
 
@@ -3931,30 +4120,28 @@ class AutoMasker:
     def runtime(self, refresh=False):
         if self.rt and not refresh:
             return self.rt
-        import hashlib
-        model = None
-        for p in (os.path.join(HERE, "models", AUTOMASK_MODEL), os.path.join(FIZGIG_DIR, "user_data", "models", AUTOMASK_MODEL)):
-            if os.path.isfile(p):
-                with open(p, "rb") as f:
-                    if hashlib.sha256(f.read()).hexdigest() == AUTOMASK_SHA256:
-                        model = p
-                        break
-        python = None
-        for py in (PYTHON, os.path.join(FIZGIG_DIR, "venv", "Scripts", "python.exe")):
-            if not os.path.isfile(py):
-                continue
-            try:
-                r = subprocess.run([py, "-c", "import ai_edge_litert.interpreter, numpy, PIL"], capture_output=True, timeout=90,
-                                   env=other_python_env(), creationflags=subprocess.CREATE_NO_WINDOW)
-            except (OSError, subprocess.TimeoutExpired):
-                continue
-            if r.returncode == 0:
-                python = py
-                break
-        note = "" if model and python else ("사람 찾기 모델(selfie_multiclass_256x256.tflite, 16MB)이 없습니다" if not model else
-                                            "ai-edge-litert 가 설치된 파이썬이 없습니다(이 venv 또는 Fizgig venv)")
-        self.rt = {"ok": bool(model and python), "model": model, "python": python, "note": note}
+        self.rt = self._sam_runtime()
         return self.rt
+
+    def _sam_runtime(self):
+        """SAM 3.1: 모델 파일 + 그것을 돌릴 수 있는 Fizgig venv(torch·transformers·fizgig.sam3). 코드는 Fizgig 것을 불러 쓴다."""
+        src = os.path.join(FIZGIG_DIR, "src")
+        model = next((p for p in (os.path.join(HERE, "models", AUTOMASK_SAM_MODEL), os.path.join(FIZGIG_DIR, "user_data", "models", AUTOMASK_SAM_MODEL))
+                      if os.path.isfile(p)), None)
+        py = os.path.join(FIZGIG_DIR, "venv", "Scripts", "python.exe")
+        if not model:
+            return {"ok": False, "sam_model": None, "sam_python": None, "note": f"SAM 3.1 모델({AUTOMASK_SAM_MODEL}, 1.75GB)이 없습니다"}
+        if not (os.path.isfile(py) and os.path.isdir(os.path.join(src, "fizgig", "sam3"))):
+            return {"ok": False, "sam_model": model, "sam_python": None, "note": "Fizgig(venv·src/fizgig/sam3)가 없어 SAM 을 돌릴 수 없습니다"}
+        try:
+            r = subprocess.run([py, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import torch, transformers, safetensors, numpy, PIL; import fizgig.sam3.segment",
+                                src], capture_output=True, timeout=180, env=other_python_env(), creationflags=subprocess.CREATE_NO_WINDOW)
+        except (OSError, subprocess.TimeoutExpired):
+            return {"ok": False, "sam_model": model, "sam_python": None, "note": "Fizgig venv 확인에 실패했습니다"}
+        if r.returncode:
+            return {"ok": False, "sam_model": model, "sam_python": None,
+                    "note": "Fizgig venv 에서 SAM 코드를 불러오지 못했습니다: " + (r.stderr.decode("utf-8", "replace").strip().splitlines() or ["?"])[-1][:200]}
+        return {"ok": True, "sam_model": model, "sam_python": py, "note": "", "sam_src": src}
 
     def _spawn(self):
         rt = self.runtime()
@@ -3962,20 +4149,21 @@ class AutoMasker:
             raise RuntimeError(rt["note"])
         os.makedirs(RUN_LOG_DIR, exist_ok=True)
         log = open(AUTOMASK_LOG, "a", encoding="utf-8")
-        p = subprocess.Popen([rt["python"], "-X", "utf8", "-u", AUTOMASK_SCRIPT], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log,
+        p = subprocess.Popen([rt["sam_python"], "-X", "utf8", "-u", AUTOMASK_SCRIPT], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log,
                              text=True, encoding="utf-8", env=other_python_env(), creationflags=subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS)
         log.close()
         return p
 
-    def start(self, jobs, kind, overwrite, label):
+    def start(self, jobs, overwrite, label, sam):
         with self.lock:
             if self.state.get("running"):
                 raise RuntimeError("마스크를 만드는 중입니다")
             p = self._spawn()
             self.proc = p
             self.state = {"running": True, "total": len(jobs), "done": 0, "counts": {}, "errors": [], "label": label,
-                          "kind": kind, "started": time.time(), "seq": self.state.get("seq", 0) + 1}
-        p.stdin.write(json.dumps({"model": self.rt["model"], "kind": kind, "overwrite": bool(overwrite), "jobs": jobs}, ensure_ascii=False) + "\n")
+                          "started": time.time(), "seq": self.state.get("seq", 0) + 1}
+        req = {"model": self.rt["sam_model"], "fizgig_src": self.rt["sam_src"], **sam, "overwrite": bool(overwrite), "jobs": jobs}
+        p.stdin.write(json.dumps(req, ensure_ascii=False) + "\n")
         p.stdin.close()
         threading.Thread(target=self._read, args=(p,), daemon=True).start()
 
@@ -4009,12 +4197,13 @@ class AutoMasker:
             return True
         return False
 
-    def one(self, image, kind):
-        """그림 한 장의 마스크를 만들어 PNG 바이트로(저장하지 않음, 마스크 그리기의 '사람 찾기로 채우기')."""
+    def one(self, image, sam):
+        """그림 한 장의 마스크를 만들어 PNG 바이트로(저장하지 않음, 마스크 그리기의 'SAM 으로 채우기')."""
         out = os.path.join(HERE, ".preview_cache", f"automask_{threading.get_ident()}_{time.time_ns()}.png")
         p = self._spawn()
         try:
-            res, _ = p.communicate(json.dumps({"model": self.rt["model"], "kind": kind, "one": {"image": image, "out": out}}, ensure_ascii=False) + "\n", timeout=120)
+            res, _ = p.communicate(json.dumps({"model": self.rt["sam_model"], "fizgig_src": self.rt["sam_src"], **sam,
+                                                "one": {"image": image, "out": out}}, ensure_ascii=False) + "\n", timeout=300)  # 처음엔 모델을 읽느라 오래 걸린다
         except subprocess.TimeoutExpired:
             p.kill()
             raise RuntimeError("시간이 초과되었습니다")
@@ -4041,12 +4230,27 @@ def try_remove(path):
 automasker = AutoMasker()
 
 
+def _valid_mask_expansion(value):
+    return type(value) is int and 0 <= value <= 128
+
+
+def _sam_options(body):
+    """SAM 검색어와 학습에서 제외할 영역의 확장 폭."""
+    words = lambda t: [w.strip() for w in str(t or "").replace(chr(10), ",").split(",") if w.strip()]
+    sam = {"include": words(body.get("include")), "exclude": words(body.get("exclude"))}
+    if not sam["include"] and not sam["exclude"]:
+        raise ValueError("학습대상 또는 학습제외에 영어 단어를 적어 주세요(예: 학습제외 face)")
+    expand_px = body.get("expand_px", 0)
+    if not _valid_mask_expansion(expand_px):
+        raise ValueError("경계 확장은 0~128 사이의 정수(px)로 입력해 주세요")
+    sam["expand_px"] = expand_px
+    return sam
+
+
 def automask_start(body):
     """마스크 자동 만들기 접수. folders(학습 폴더 전체) 또는 images(고른 그림만). 마스크는 그림 옆 <이름>.msk."""
     cp = body.get("config_path", DEFAULT_CONFIG)
-    kind = body.get("kind")
-    if kind not in AUTOMASK_KINDS:
-        raise ValueError("마스크 종류가 올바르지 않습니다")
+    sam = _sam_options(body)
     targets = _mask_targets(cp, body.get("folders"), body.get("images"))
     jobs = []
     for img, s in targets:
@@ -4055,7 +4259,7 @@ def automask_start(body):
     if not jobs:
         raise ValueError("마스크를 만들 그림이 없습니다(저장된 데이터셋의 학습 폴더만)")
     names = sorted({os.path.basename(os.path.dirname(i)) for i, _s in targets})
-    automasker.start(jobs, kind, body.get("overwrite"), ", ".join(names))
+    automasker.start(jobs, body.get("overwrite"), ", ".join(names), sam)
     return {"ok": True, "total": len(jobs)}
 
 
@@ -4271,7 +4475,7 @@ def studio_info(config_path):
     cfg = studio_config(config_path)
     out = resolve_path(cfg.get("output_dir") or "")
     groups = []
-    for g in add_epoch_loss(out, output_groups(out)) if out else []:
+    for g in add_epoch_loss(out, output_groups(out, cfg.get("output_name"))) if out else []:
         models = sorted((m for m in g["models"] if m["name"].lower().endswith(".safetensors")), key=lambda m: lora_sort_key(m["name"]))
         if models:
             groups.append({"name": g["name"], "mtime": g["mtime"],
@@ -4689,7 +4893,7 @@ class Handler(BaseHTTPRequestHandler):
                 out = resolve_path(q.get("output_dir", [""])[0])
                 if out:
                     _image_roots.add(out)
-                return self._send(200, {"groups": add_epoch_loss(out, output_groups(out))})
+                return self._send(200, {"groups": add_epoch_loss(out, output_groups(out, q.get("output_name", [""])[0]))})
             if url.path == "/api/command":
                 cp = q.get("config", [DEFAULT_CONFIG])[0]
                 return self._send(200, {"command": subprocess.list2cmdline(build_command(cp, q.get("extra", [""])[0], q.get("resume", [""])[0]))})
@@ -4738,8 +4942,7 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/api/dataset_images":
                 return self._send(200, dataset_images(q.get("config", [DEFAULT_CONFIG])[0]))
             if url.path == "/api/automask/info":
-                return self._send(200, {**automasker.runtime(q.get("refresh", ["0"])[0] == "1"), "status": automasker.status(),
-                                        "kinds": AUTOMASK_KINDS})
+                return self._send(200, {**automasker.runtime(q.get("refresh", ["0"])[0] == "1"), "status": automasker.status()})
             if url.path == "/api/automask/status":
                 return self._send(200, automasker.status())
             if url.path == "/api/thumb":
@@ -4905,7 +5108,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not is_config_path(cp):
                     return self._send(400, {"error": "my_moss 폴더의 설정만 다룰 수 있습니다"})
                 try:
-                    return self._send(200, {"ok": True, **dataset_mask_save(cp, body.get("image", ""), body.get("png"), body.get("image_mtime"))})
+                    with _dataset_mask_lock:
+                        res = dataset_mask_save(cp, body.get("image", ""), body.get("png"), body.get("image_mtime"))
+                    return self._send(200, {"ok": True, **res})
                 except (LookupError, FileNotFoundError) as e:
                     return self._send(409, {"error": str(e)})
                 except ValueError as e:
@@ -4919,24 +5124,37 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(409, {"error": str(e)})
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
+            if url.path == "/api/dataset_mask_expand":
+                try:
+                    with _dataset_mask_lock:
+                        res = dataset_mask_expand(body.get("config_path", DEFAULT_CONFIG), body.get("images"), body.get("expand_px"))
+                    return self._send(200, res)
+                except RuntimeError as e:
+                    return self._send(409, {"error": str(e)})
+                except (ValueError, OSError) as e:
+                    return self._send(400, {"error": str(e)})
             if url.path == "/api/dataset_mask_clear":
                 try:
-                    return self._send(200, dataset_mask_clear(body.get("config_path", DEFAULT_CONFIG), body.get("folders"),
-                                                              body.get("images"), bool(body.get("confirm"))))
+                    with _dataset_mask_lock:
+                        res = dataset_mask_clear(body.get("config_path", DEFAULT_CONFIG), body.get("folders"),
+                                                 body.get("images"), bool(body.get("confirm")), body.get("kind"))
+                    return self._send(200, res)
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
             if url.path in ("/api/automask/start", "/api/automask/cancel", "/api/automask/one"):
                 try:
                     if url.path.endswith("/start"):
-                        return self._send(200, automask_start(body))
+                        with _dataset_mask_lock:
+                            res = automask_start(body)
+                        return self._send(200, res)
                     if url.path.endswith("/cancel"):
                         return self._send(200, {"cancelled": automasker.cancel()})
                     cp = body.get("config_path", DEFAULT_CONFIG)
-                    if not is_config_path(cp) or body.get("kind") not in AUTOMASK_KINDS:
-                        return self._send(400, {"error": "설정 또는 마스크 종류가 올바르지 않습니다"})
+                    if not is_config_path(cp):
+                        return self._send(400, {"error": "설정이 올바르지 않습니다"})
                     _image_subset(cp, body.get("image", ""))  # 학습 폴더의 그림만
                     import base64
-                    data = automasker.one(body["image"], body["kind"])
+                    data = automasker.one(body["image"], _sam_options(body))
                     return self._send(200, {"png": "data:image/png;base64," + base64.b64encode(data).decode()})
                 except LookupError as e:
                     return self._send(409, {"error": str(e)})
@@ -4970,7 +5188,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self._send(200, run_rating_save(rid, body.get("rating")))
                     if url.path == "/api/train_runs/settings":
                         return self._send(200, run_settings_compare(rid, bool(body.get("restore"))))
-                    return self._send(200, run_delete(rid, bool(body.get("confirm"))))
+                    return self._send(200, run_delete(rid, bool(body.get("confirm")), str(body.get("comfy_dir") or ""), bool(body.get("files_only"))))
                 except FileNotFoundError as e:
                     return self._send(404, {"error": str(e)})
                 except RuntimeError as e:
@@ -5048,7 +5266,7 @@ class Handler(BaseHTTPRequestHandler):
                 if act == "set":
                     return self._send(200, queue.set_items(body.get("items")))
                 if act in ("start", "add"):
-                    over = bool(body.get("overwrite"))
+                    over = body.get("overwrite", False)
                     res = queue.start(over) if act == "start" else queue.append(body.get("config", ""), body.get("resume"), over)
                     return self._send(409 if "problems" in res or "conflicts" in res else 200, {**res, **queue.snapshot()})
                 if act == "pause":

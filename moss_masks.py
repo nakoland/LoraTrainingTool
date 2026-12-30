@@ -202,10 +202,39 @@ def mask_channel(path, size=None):
     return m
 
 
-def save_mask(image_l, path):
-    """L 그림을 .msk(내용은 PNG)로 원자 저장."""
+def expand_excluded(mask, radius):
+    """원본 픽셀 기준으로 검은 영역을 넓힌다. 회색 마스크는 원 안의 최솟값을 쓴다."""
+    import cv2
+    import numpy as np
+
+    if not radius or mask.min() == mask.max():
+        return mask
+    if not np.any((mask != 0) & (mask != 255)):
+        distance = cv2.distanceTransform(mask, cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
+        return (distance > radius).astype(np.uint8) * 255
+    axis = np.arange(-radius, radius + 1)
+    disk = (axis[:, None] ** 2 + axis ** 2 <= radius ** 2).astype(np.uint8)
+    return cv2.erode(mask, disk)
+
+
+def is_auto_mask(path):
+    """자동 만들기가 만든 .msk 인가(PNG 텍스트 moss_auto). 표식이 없으면 수동(이 표식 도입 전 마스크 포함)."""
+    try:
+        with Image.open(path) as im:
+            return "moss_auto" in (im.info or {})
+    except (OSError, ValueError):
+        return False
+
+
+def save_mask(image_l, path, auto=False):
+    """L 그림을 .msk(내용은 PNG)로 원자 저장. auto 면 자동 마스크 표식을 단다."""
     tmp = path + ".tmp"
-    image_l.save(tmp, format="PNG")
+    info = None
+    if auto:
+        from PIL import PngImagePlugin
+        info = PngImagePlugin.PngInfo()
+        info.add_text("moss_auto", "1")
+    image_l.save(tmp, format="PNG", pnginfo=info)
     os.replace(tmp, path)
 
 
